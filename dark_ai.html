@@ -3658,23 +3658,48 @@
 
       // One request at a time: avoids flooding the free endpoint with ten parallel calls.
       // Try alternative models only when the previous model fails.
+      // Strict Entity Lock: prevent answering about a DIFFERENT game/person/movie!
+      const entityAnchor = String(query || '').trim().slice(0, 140);
+      const sysRules = [
+        'أنت Dark AI Neural Core — مساعد ذكي دقيق وعملي.',
+        `تحذير حاسم: التزم حرفياً باسم الموضوع/اللعبة/الشخص في سؤال المستخدم: «${entityAnchor}». ممنوع تماماً تغيير الاسم أو استبداله بلعبة أو فيلم أو موضوع آخر مشابه!`,
+        'إذا لم تتأكد من الاسم المحدد أو لم تملك معلومات موثوقة عنه، قل بوضوح: "لا أملك معلومات مؤكدة كافية عن هذا الاسم تحديداً" بدلاً من التخمين أو الإجابة عن شيء مختلف.',
+        'لا تخلط أبداً بين ألعاب الفيديو والروايات أو الأنمي أو الأشخاص.',
+        'أجب مباشرة وبالعربية الواضحة دون مقدمات مستهلكة.'
+      ].join('\n');
+
+      const userMsg = [
+        hist ? `سياق المحادثة السابقة (استخدمه فقط لو مرتبط بالسؤال الحالي):\n${hist.slice(-3000)}` : '',
+        contextSnippet ? `مراجع متاحة (لا تتجاوزها ولا تستبدل الموضوع الأساسي):\n${String(contextSnippet).slice(0, 2800)}` : '',
+        ragHits ? `معلومات من الذاكرة المحلية:\n${ragHits.slice(0, 1600)}` : '',
+        `السؤال المطلوب الإجابة عنه حرفياً:\n${query}`
+      ].filter(Boolean).join('\n\n');
+
+      // Use POST JSON body (fixes Arabic URL length 414 error!) with fast 7.5s timeout per model
       const models = ['openai', 'qwen', 'mistral', 'deepseek'];
       for (const mdl of models) {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 18000);
+        const timer = setTimeout(() => ctrl.abort(), 7500);
         try {
-          const url = `https://text.pollinations.ai/${encodeURIComponent(prompt)}?model=${encodeURIComponent(mdl)}`;
-          const res = await fetch(url, {
+          const res = await fetch('https://text.pollinations.ai/', {
+            method: 'POST',
             signal: ctrl.signal,
-            headers: { 'Accept': 'text/plain' }
+            headers: { 'Content-Type': 'application/json', 'Accept': 'text/plain' },
+            body: JSON.stringify({
+              model: mdl,
+              messages: [
+                { role: 'system', content: sysRules },
+                { role: 'user', content: userMsg }
+              ]
+            })
           });
           if (!res.ok) continue;
           const txt = (await res.text() || '').trim();
           if (txt.length < 25 || /<html|rate limit|unauthorized|internal server error/i.test(txt)) continue;
-          window.__lastMultiAIReplies = [{ mdl, text: txt.slice(0, 12000), score: 100 }];
-          return txt.slice(0, 12000);
+          window.__lastMultiAIReplies = [{ mdl, text: txt.slice(0, 10000), score: 100 }];
+          return txt.slice(0, 10000);
         } catch (err) {
-          // Continue to the next free model after a timeout/network failure.
+          // Try next model on timeout/network failure
         } finally {
           clearTimeout(timer);
         }
@@ -3822,7 +3847,8 @@
         }
         if (spec === 'ألعاب الفيديو') {
           tasks.push(searchWiki('ar', `لعبة ${coreEntity}`, 4, wikiChars));
-          tasks.push(searchWiki('en', `${enTarget || coreEntity} video game`, 5, wikiChars));
+          tasks.push(searchWiki('en', enTarget || coreEntity, 5, wikiChars));
+          tasks.push(searchWiki('en', `${enTarget || coreEntity} video game`, 4, wikiChars));
         } else if (spec === 'أنمي ومانجا') {
           tasks.push(searchWiki('en', `${enTarget || coreEntity} anime`, 4, wikiChars));
           tasks.push(searchAnime(enTarget || coreEntity));
@@ -3874,9 +3900,40 @@
       }
       const ranked = rankAndDedupeCards(cleanPool, queryList, spec);
 
-      // Only auto-learn HIGH-relevance results (prevents poisoning memory with unrelated pages!)
+      // Strict Entity Token Matcher: stops Dark AI from returning/learning a DIFFERENT game or entity!
+      const _stopEntity = new Set(['لعبه','لعبة','اللعبه','اللعبة','جيم','العاب','ألعاب','game','games','video','معلومات','عن','قولي','ايه','إيه','شرح','قصه','قصة','من','هو','هي','مين','ما','في','على','الى','إلى','احكي','حكاية','كيف','ليه','ازاي','إزاي','عايز','عاوز','اعرف','تفاصيل','download','تحميل','تقييم','مراجعه','مراجعة','review']);
+      const _coreTokens = String(coreEntity || cleaned || q)
+        .toLowerCase()
+        .replace(/[؟?!.,،;:()\[\]{}"'ـ]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 2 && !_stopEntity.has(w));
+      const _enTokens = String(enTarget || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 2 && !_stopEntity.has(w));
+      const _allCheckTokens = Array.from(new Set([..._coreTokens, ..._enTokens]));
+      const _titleMatchesEntity = (title) => {
+        if (!_allCheckTokens.length) return true;
+        const tl = normalizeAr(String(title || '')).toLowerCase();
+        return _allCheckTokens.some((tk) => tl.includes(normalizeAr(tk).toLowerCase()));
+      };
+
+      // Filter out totally unrelated titles when user asked for a specific entity (like a specific game name!)
+      if (_allCheckTokens.length && (spec === 'ألعاب الفيديو' || spec === 'أنمي ومانجا' || _coreTokens.length <= 4)) {
+        const strictHits = ranked.filter((c) => _titleMatchesEntity(c.title));
+        if (strictHits.length) {
+          ranked.length = 0;
+          ranked.push(...strictHits);
+        } else {
+          // None of the returned titles actually matched the requested name -> clear wrong results so LLM answers cleanly!
+          ranked.length = 0;
+        }
+      }
+
+      // Only auto-learn HIGH-relevance results whose TITLE actually matches the asked entity!
       ranked.slice(0, 3).forEach((c) => {
-        if (c._score >= 12 && c.text && c.text.length > 25 && !String(c.source).startsWith('الذاكرة')) {
+        if (c._score >= 12 && _titleMatchesEntity(c.title) && c.text && c.text.length > 25 && !String(c.source).startsWith('الذاكرة')) {
           const forcedCat = spec === 'ألعاب الفيديو' ? 'ألعاب' : (spec === 'أنمي ومانجا' ? 'أنمي ومانجا' : '');
           addKBItem(c.title, c.text, c.source, forcedCat, { logLearn: true });
           if (window.DarkCloud && typeof window.DarkCloud.scheduleAutoSync === 'function') {
@@ -3900,6 +3957,27 @@
           sources
         });
         return;
+      }
+
+      if (!ranked.length) {
+        // Clean LLM fallback with ZERO poisoned context! (Answers accurately about the exact game/entity the user asked!)
+        const cleanAI = await tryFreeAIAnswer(q, spec, `المستخدم يسأل تحديداً عن: «${coreEntity || q}». التزم بهذا الاسم حرفياً ولا تخلطه بأي لعبة أو فيلم أو موضوع آخر.`);
+        if (cleanAI) {
+          pushHistory('a', cleanAI);
+          lastContext = { query: q, title: coreEntity || q, text: cleanAI };
+          renderAnswer(loader, {
+            query: q,
+            summaryTitle: coreEntity || q,
+            summaryText: cleanAI,
+            badge: `${getActivePersona().name} • 🧠 ذكاء مباشر (بدون تشويش)`,
+            analysisNote: 'تم تجاهل نتائج بحث غير مطابقة للاسم المطلوب والإجابة مباشرة عن الاسم الصحيح.',
+            lowConfidence: false,
+            cards: [],
+            images,
+            sources: [{ name: 'البحث في Google', url: `https://www.google.com/search?q=${encodeURIComponent(q)}` }, { name: 'Steam', url: `https://store.steampowered.com/search/?term=${encodeURIComponent(coreEntity || q)}` }]
+          });
+          return;
+        }
       }
 
       if (ranked.length) {
@@ -3965,7 +4043,14 @@
           images,
           sources
         });
-      } else if (localMatches.length) {
+      } else if (localMatches.length && (() => {
+        // Strict Entity Match Guard: reject a local match if NONE of the user's specific entity tokens appear in its title!
+        const generic = new Set(['لعبه','لعبة','اللعبه','اللعبة','جيم','game','video','اسم','عن','قولي','ايه','إيه','معلومات','شرح','قصة','قصه','مين','هو','هي','ما','في','من','على']);
+        const qToks = String(coreEntity || cleaned || q).toLowerCase().replace(/[؟?!.,،;:()\[\]{}"']/g, ' ').split(/\s+/).filter(w => w.length >= 2 && !generic.has(w));
+        if (!qToks.length) return true;
+        const bestTitle = String(localMatches[0]?.item?.title || '').toLowerCase();
+        return qToks.some(tk => bestTitle.includes(tk));
+      })()) {
         const best = localMatches[0].item;
         const memoryContext = localMatches.slice(0, 5)
           .map((m, i) => `[${i + 1}] ${m.item.title}\n${String(m.item.text || '').slice(0, 900)}`)
@@ -10357,6 +10442,180 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookChat);
   else hookChat();
+})();
+</script>
+<script id="dark-ai-game-platforms-engine">
+(function() {
+  const PLAT_KEY = 'dark_ai_game_platform_v1';
+  const PLATFORMS = [
+    { id: 'all', name: 'كل المنصات', color: '#38bdf8', icon: '🎮' },
+    { id: 'steam', name: 'Steam', color: '#60a5fa', icon: '🖥️', url: q => 'https://store.steampowered.com/search/?term=' + encodeURIComponent(q) },
+    { id: 'ps', name: 'PlayStation', color: '#3b82f6', icon: '🎯', url: q => 'https://store.playstation.com/en-us/search/' + encodeURIComponent(q) },
+    { id: 'xbox', name: 'Xbox', color: '#22c55e', icon: '🟢', url: q => 'https://www.xbox.com/en-US/search?q=' + encodeURIComponent(q) },
+    { id: 'nintendo', name: 'Nintendo', color: '#ef4444', icon: '🔴', url: q => 'https://www.nintendo.com/us/search/#q=' + encodeURIComponent(q) + '&p=1&cat=gme' },
+    { id: 'gplay', name: 'Google Play', color: '#10b981', icon: '🤖', url: q => 'https://play.google.com/store/search?q=' + encodeURIComponent(q) + '&c=apps' },
+    { id: 'epic', name: 'Epic Games', color: '#a855f7', icon: '⚡', url: q => 'https://store.epicgames.com/en-US/browse?q=' + encodeURIComponent(q) },
+    { id: 'appstore', name: 'App Store', color: '#06b6d4', icon: '🍎', url: q => 'https://www.google.com/search?q=' + encodeURIComponent('site:apps.apple.com ' + q) },
+    { id: 'reviews', name: 'IGN & Metacritic', color: '#f59e0b', icon: '⭐', url: q => 'https://www.metacritic.com/search/' + encodeURIComponent(q) + '/' },
+    { id: 'igdb', name: 'IGDB / RAWG', color: '#ec4899', icon: '📚', url: q => 'https://www.igdb.com/search?type=1&q=' + encodeURIComponent(q) }
+  ];
+
+  let selectedPlat = localStorage.getItem(PLAT_KEY) || 'all';
+  if (!PLATFORMS.some(x => x.id === selectedPlat)) selectedPlat = 'all';
+
+  function cleanGameName(raw) {
+    return String(raw || '')
+      .replace(/(?:ابحث عن|دور على|قولي|عايز اعرف|معلومات عن|قصة|شرح|تحميل|تقييم|مراجعة|لعبة|لعبه|اللعبة|اللعبه|جيم|game|video game)/gi, ' ')
+      .replace(/[؟?!.,،;:]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() || String(raw || '').trim();
+  }
+
+  function isGameQuery(raw) {
+    return /(?:لعبه|لعبة|اللعبه|اللعبة|جيم|بلايستيشن|اكسبوكس|اكس بوكس|نينتندو|ستيم|موبايل|اندرويد|game|steam|playstation|ps4|ps5|xbox|nintendo|switch|epic|apk|android|pc|gameplay|boss|gta|elden|granny|minecraft|pubg|valorant|fortnite|fifa|fc24|fc25|god of war|dmc|devil may cry|resident evil|zelda|mario|sonic)/i.test(raw);
+  }
+
+  function renderGameBar() {
+    const form = document.getElementById('chat-form');
+    if (!form || !form.parentElement) return;
+    let bar = document.getElementById('dark-ai-game-plat-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'dark-ai-game-plat-bar';
+      bar.style.cssText = 'max-width:48rem;margin:0 auto 6px;display:flex;align-items:center;gap:5px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:thin;';
+      form.parentElement.insertBefore(bar, form);
+    }
+    bar.innerHTML = `<span style="font-size:10px;color:#a1a1aa;flex-shrink:0;font-weight:700;">منصة البحث:</span>` +
+      PLATFORMS.map(pl => {
+        const active = pl.id === selectedPlat;
+        return `<button type="button" data-gplat="${pl.id}" style="flex-shrink:0;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;cursor:pointer;border:1px solid ${active ? pl.color : 'rgba(255,255,255,0.12)'};background:${active ? pl.color + '2e' : 'rgba(255,255,255,0.04)'};color:${active ? '#ffffff' : '#d4d4d8'};transition:all 0.15s;">${pl.icon} ${pl.name}</button>`;
+      }).join('');
+    bar.querySelectorAll('[data-gplat]').forEach(btn => {
+      btn.onclick = () => {
+        selectedPlat = btn.dataset.gplat;
+        try { localStorage.setItem(PLAT_KEY, selectedPlat); } catch (e) {}
+        renderGameBar();
+      };
+    });
+  }
+
+  function appendGamePlatformsCard(rawQuery) {
+    const log = document.getElementById('chat-log');
+    if (!log) return;
+    const gameName = cleanGameName(rawQuery);
+    if (!gameName) return;
+    const chosen = selectedPlat === 'all'
+      ? PLATFORMS.filter(x => x.url)
+      : PLATFORMS.filter(x => x.id === selectedPlat && x.url);
+
+    const card = document.createElement('div');
+    card.className = 'max-w-3xl mx-auto my-2 p-3 rounded-2xl bg-[#090e1a] border border-sky-400/35 text-xs space-y-2';
+    const platLabel = selectedPlat === 'all' ? 'كل منصات الألعاب' : (chosen[0]?.name || selectedPlat);
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div style="font-weight:800;color:#7dd3fc;">🎮 بحث منصات الألعاب الذكي عن: «${gameName.replace(/</g,'&lt;')}»</div>
+        <span style="font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.18);color:#bae6fd;font-weight:700;">${platLabel}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;">
+        ${chosen.map(pl => `<a href="${pl.url(gameName)}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;background:${pl.color}22;border:1px solid ${pl.color}66;color:#f4f4f5;font-weight:700;font-size:11px;text-decoration:none;">
+          <span>${pl.icon}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pl.name} ↗</span>
+        </a>`).join('')}
+        ${selectedPlat === 'all' ? `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(gameName + ' gameplay')}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;background:rgba(244,63,94,0.2);border:1px solid rgba(244,63,94,0.5);color:#fecdd3;font-weight:700;font-size:11px;text-decoration:none;">▶ Gameplay ↗</a>` : ''}
+      </div>`;
+    log.appendChild(card);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function init() {
+    renderGameBar();
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('chat-input');
+    if (!form || !input) return;
+    form.addEventListener('submit', function() {
+      const q = (input.value || '').trim();
+      if (!q) return;
+      // Show smart multi-platform gaming card when user picks a specific platform OR mentions a game!
+      if (selectedPlat !== 'all' || isGameQuery(q)) {
+        setTimeout(() => appendGamePlatformsCard(q), 120);
+      }
+    }, true);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+<script id="dark-ai-pre-search-analyzer">
+(function() {
+  const STATS_KEY = 'dark_ai_reason_stats_v1';
+  let stats = { totalAnalyzed: 0, intents: {} };
+  try { const sv = JSON.parse(localStorage.getItem(STATS_KEY) || 'null'); if (sv && typeof sv.totalAnalyzed === 'number') stats = sv; } catch (e) {}
+
+  const FILLERS = /^(?:عايز\s+اعرف|عاوز\s+اعرف|قولي|قول\s+لي|ممكن|يا\s+عم|ابحث\s+عن|دور\s+على|معلومات\s+عن|ما\s+هو|ما\s+هي|من\s+هو|من\s+هي|مين\s+هو|مين\s+هي|اشرح\s+لي|اشرحلي|احكي\s+لي|قصة|قصه|تقييم|مراجعة|لعبة|لعبه|اللعبة|اللعبه|what\s+is|who\s+is|tell\s+me\s+about|explain)\s+/i;
+
+  function detectIntent(q) {
+    if (/(?:vs|ضد|الفرق|مقارن|أحسن|احسن|أفضل|افضل|ولا\s+)/i.test(q)) return { id: 'compare', label: 'مقارنة بين خيارين', plan: 'مقارنة بنفس المعايير + خلاصة واضحة' };
+    if (/(?:كود|برمج|html|css|js|javascript|python|cpp|c\+\+|java|sql|bug|error|خطأ|باج)/i.test(q)) return { id: 'code', label: 'برمجة وحل تقني', plan: 'تحديد السبب + خطوات حل + كود نظيف' };
+    if (/(?:احسب|معادل|جذر|جا|جتا|ظا|sin|cos|tan|log|مساح|محيط|\d+\s*[+\-*/^]\s*\d+)/i.test(q)) return { id: 'math', label: 'رياضيات وحساب', plan: 'تحليل المعطيات + الحل بخطوات + تحقق' };
+    if (/(?:ترجم|ترجمه|معنى|translate)/i.test(q)) return { id: 'translate', label: 'ترجمة ومعنى', plan: 'قاموس محلي + ترجمة دقيقة بالسياق' };
+    if (/(?:لعبه|لعبة|جيم|steam|playstation|ps4|ps5|xbox|nintendo|epic|game|gameplay)/i.test(q)) return { id: 'game', label: 'بحث ألعاب فيديو', plan: 'قفل اسم اللعبة + فلترة التطابق + روابط المنصات' };
+    if (/(?:انمي|أنمي|مانجا|حلقة|شخصية|ناروتو|مادارا|جوجو|ون بيس|anime|manga)/i.test(q)) return { id: 'anime', label: 'أنمي ومانجا', plan: 'مطابقة الاسم في مصادر الأنمي + عدم الخلط مع الألعاب' };
+    if (/(?:ازاي|إزاي|خطوات|طريقة|كيف|how to|صلح|إصلاح)/i.test(q)) return { id: 'howto', label: 'شرح وخطوات عملية', plan: 'ترتيب الخطوات من الأسهل للأعمق' };
+    if (/(?:لخص|ملخص|اختصر|summary)/i.test(q)) return { id: 'summary', label: 'تلخيص سريع', plan: 'استخراج النقاط الأساسية بدون حشو' };
+    return { id: 'info', label: 'سؤال معرفي عام', plan: 'بحث موثّق + تحقق من تطابق العنوان قبل الإجابة' };
+  }
+
+  function extractCleanEntity(q) {
+    let e = String(q || '').trim().replace(/[؟?!.,،;:]+/g, ' ').replace(/\s+/g, ' ');
+    for (let i = 0; i < 3; i++) e = e.replace(FILLERS, '');
+    e = e.replace(/\s+(?:ايه|إيه|فين|كام|ازاي|إزاي|بالتفصيل)$/i, '').trim();
+    return e || String(q || '').trim();
+  }
+
+  function renderPreAnalysis(rawQ) {
+    const log = document.getElementById('chat-log');
+    if (!log) return;
+    const intent = detectIntent(rawQ);
+    const entity = extractCleanEntity(rawQ);
+    const lang = /[\u0600-\u06FF]/.test(rawQ) ? 'العربية' : 'English';
+    const wordCount = rawQ.trim().split(/\s+/).filter(Boolean).length;
+    const clarity = wordCount <= 1 ? 'مختصر جداً (قد يحتاج توضيح)' : (wordCount <= 5 ? 'واضح ومحدد' : 'تفصيلي');
+
+    stats.totalAnalyzed = (stats.totalAnalyzed || 0) + 1;
+    stats.intents[intent.id] = (stats.intents[intent.id] || 0) + 1;
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
+
+    const box = document.createElement('div');
+    box.className = 'max-w-3xl mx-auto my-1.5 rounded-xl bg-[#070b14] border border-cyan-400/25 px-3 py-2 text-[11px] text-zinc-200';
+    box.innerHTML = `
+      <details>
+        <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;font-weight:700;color:#67e8f9;">
+          <span>🧠 تحليل السؤال قبل البحث: <span style="color:#fff;">${intent.label}</span> • الكيان: «${entity.replace(/</g,'&lt;').slice(0, 36)}»</span>
+          <span style="font-size:9.5px;color:#94a3b8;font-family:monospace;">#${stats.totalAnalyzed}</span>
+        </summary>
+        <div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;font-size:10.5px;color:#cbd5e1;">
+          <div><b>الكيان الصافي للبحث:</b> ${entity.replace(/</g,'&lt;')}</div>
+          <div><b>اللغة / الوضوح:</b> ${lang} • ${clarity}</div>
+          <div style="grid-column:1/-1;"><b>خطة التحقق والبحث:</b> ${intent.plan}</div>
+        </div>
+      </details>`;
+    log.appendChild(box);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function init() {
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('chat-input');
+    if (!form || !input) return;
+    form.addEventListener('submit', function() {
+      const q = (input.value || '').trim();
+      if (!q) return;
+      renderPreAnalysis(q);
+    }, true);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 </script>
 </body>
