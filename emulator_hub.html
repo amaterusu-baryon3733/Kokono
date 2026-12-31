@@ -63,6 +63,11 @@
   ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }
 </style>
 
+  <style id="offline-fallback-css">
+    html,body{background:#03050a;color:#f1f5f9;font-family:system-ui,-apple-system,sans-serif;margin:0;}
+    .hidden{display:none!important;}
+    button,label{cursor:pointer;}
+  </style>
 </head>
 <body class="p-3 sm:p-5">
   <div class="max-w-5xl mx-auto space-y-4">
@@ -204,13 +209,24 @@
           <h2 class="text-sm font-extrabold text-white">🔒 مكتبتك الخاصة (على جهازك فقط — لا تظهر لأحد)</h2>
           <p class="text-[11px] text-slate-300">أي لعبة تضيفها هنا بتتحفظ في متصفحك (IndexedDB) ومش بتترفع على السحابة ولا بتظهر لأي لاعب تاني.</p>
         </div>
-        <label class="px-3 py-2 rounded-xl bg-gradient-to-r from-violet-600/80 to-fuchsia-600/80 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs font-extrabold cursor-pointer">
-          ➕ إضافة لعبة خاصة على جهازي
-          <input type="file" id="priv-rom-input" class="hidden" onchange="addPrivateRom(event)" />
-        </label>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="pickPrivateFolder()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-sky-600/90 to-emerald-600/90 hover:from-sky-500 hover:to-emerald-500 text-white text-xs font-extrabold">
+            📁 اختيار مجلد ألعاب كامل
+          </button>
+          <input type="file" id="priv-folder-input" class="hidden" webkitdirectory directory multiple onchange="addPrivateFolderFiles(event)" />
+          <label class="px-3 py-2 rounded-xl bg-gradient-to-r from-violet-600/80 to-fuchsia-600/80 hover:from-violet-500 hover:to-fuchsia-500 text-white text-xs font-extrabold cursor-pointer">
+            ➕ إضافة ملف / ملفات متعددة
+            <input type="file" id="priv-rom-input" class="hidden" multiple onchange="addPrivateRom(event)" />
+          </label>
+          <button type="button" onclick="clearPrivateLibrary()" class="px-2.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-xs font-bold">مسح الكل</button>
+        </div>
+      </div>
+      <div id="priv-breadcrumb" class="flex items-center gap-1.5 flex-wrap text-[11px] bg-black/40 border border-white/10 rounded-xl px-3 py-1.5">
+        <button type="button" onclick="enterPrivFolder('')" class="px-2 py-0.5 rounded-lg bg-violet-500/25 text-violet-100 font-bold">🏠 المجلد الرئيسي</button>
+        <span id="priv-folder-path" class="text-slate-300 font-mono"></span>
       </div>
       <div id="private-roms-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-        <div class="text-slate-400 text-center py-4 col-span-full">لسه ماضفتش ألعاب خاصة.</div>
+        <div class="text-slate-400 text-center py-4 col-span-full">اختر مجلد ألعاب كامل أو ملفات متعددة — كل الألعاب بتتحفظ عندك وتقدر تدخل جوه أي مجلد وتشغلها مباشرة.</div>
       </div>
     </section>
 
@@ -687,26 +703,156 @@
     };
 
     // ==================== PRIVATE LOCAL-ONLY LIBRARY ====================
-    window.addPrivateRom = async function(ev) {
-      const file = ev.target.files && ev.target.files[0];
+    const ROM_EXT_RE = /\.(nes|fds|unf|sfc|smc|fig|swc|gb|gbc|gba|agb|sgb|n64|z64|v64|nds|dsi|md|gen|smd|bin|sms|gg|32x|cue|iso|chd|pbp|cso|ccd|pce|a26|a78|lnx|ws|wsc|ngp|ngc|zip|7z)$/i;
+    let _privCurFolder = '';
+
+    window.enterPrivFolder = function(folderPath) {
+      _privCurFolder = String(folderPath || '').replace(/^\/+|\/+$/g, '');
+      renderPrivateRoms();
+    };
+
+    window.pickPrivateFolder = async function() {
+      // Use native showDirectoryPicker when available (supports nested folders reliably), fallback to webkitdirectory
+      if (typeof window.showDirectoryPicker === 'function') {
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+          let saved = 0;
+          const rootName = dirHandle.name || 'Games';
+          async function scan(handle, relPath) {
+            for await (const entry of handle.values()) {
+              if (entry.kind === 'directory') {
+                await scan(entry, relPath ? relPath + '/' + entry.name : entry.name);
+              } else if (entry.kind === 'file') {
+                const file = await entry.getFile();
+                if (!ROM_EXT_RE.test(file.name) && file.size < 16) continue;
+                const det = detectCore(file.name) || 'nes';
+                const folder = relPath || rootName;
+                const id = 'priv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+                await idbPut('private_roms', { id, name: file.name, folder, core: det, size: file.size || 0, blob: file, ts: Date.now() });
+                saved++;
+              }
+            }
+          }
+          setStatus('⏳ جاري فحص وحفظ المجلد "' + rootName + '"...');
+          await scan(dirHandle, rootName);
+          _privCurFolder = rootName;
+          setStatus(saved ? ('✅ تم حفظ ' + saved + ' لعبة من مجلد "' + rootName + '" في جهازك!') : '⚠️ لم يُعثر على ملفات ألعاب داخل المجلد.');
+          renderPrivateRoms();
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      const inp = document.getElementById('priv-folder-input');
+      if (inp) inp.click();
+    };
+
+    window.addPrivateFolderFiles = async function(ev) {
+      const files = Array.from((ev.target && ev.target.files) || []);
       ev.target.value = '';
-      if (!file) return;
-      const det = detectCore(file.name);
-      const sel = document.getElementById('emu-core-select');
-      if (det) sel.value = det;
-      const core = sel.value || det || 'nes';
-      const id = 'priv_' + Date.now();
-      await idbPut('private_roms', { id, name: file.name, core, size: file.size || 0, blob: file, ts: Date.now() });
-      setStatus('🔒 تم حفظ "' + file.name + '" في قسمك الخاص فقط (لا يظهر لأي أحد).');
+      if (!files.length) return;
+      let saved = 0;
+      let topFolder = '';
+      setStatus('⏳ جاري حفظ ' + files.length + ' ملف من المجلد...');
+      for (const file of files) {
+        const rel = String(file.webkitRelativePath || file.name);
+        const parts = rel.split('/').filter(Boolean);
+        const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : 'مجلد الألعاب';
+        if (!topFolder) topFolder = parts[0] || folder;
+        const det = detectCore(file.name) || document.getElementById('emu-core-select').value || 'nes';
+        const id = 'priv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        await idbPut('private_roms', { id, name: file.name, folder, core: det, size: file.size || 0, blob: file, ts: Date.now() });
+        saved++;
+      }
+      _privCurFolder = topFolder || '';
+      setStatus('✅ تم حفظ ' + saved + ' ملف داخل "' + (_privCurFolder || 'المجلد الرئيسي') + '" بنجاح!');
+      renderPrivateRoms();
+    };
+
+    window.addPrivateRom = async function(ev) {
+      const files = Array.from((ev.target && ev.target.files) || []);
+      ev.target.value = '';
+      if (!files.length) return;
+      let saved = 0;
+      for (const file of files) {
+        const det = detectCore(file.name);
+        const sel = document.getElementById('emu-core-select');
+        if (det && files.length === 1) sel.value = det;
+        const core = det || sel.value || 'nes';
+        const id = 'priv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        await idbPut('private_roms', { id, name: file.name, folder: _privCurFolder || '', core, size: file.size || 0, blob: file, ts: Date.now() });
+        saved++;
+      }
+      setStatus('🔒 تم حفظ ' + saved + ' لعبة في مكتبتك الخاصة بنجاح!');
+      renderPrivateRoms();
+    };
+
+    window.clearPrivateLibrary = async function() {
+      const rows = await idbAll('private_roms');
+      for (const r of rows) await idbDelete('private_roms', r.id);
+      _privCurFolder = '';
+      setStatus('تم مسح المكتبة الخاصة.');
       renderPrivateRoms();
     };
 
     async function renderPrivateRoms() {
       const box = document.getElementById('private-roms-list');
+      const bcPath = document.getElementById('priv-folder-path');
+      const bc = document.getElementById('priv-breadcrumb');
       const rows = await idbAll('private_roms');
-      if (!rows.length) { box.innerHTML = '<div class="text-slate-400 text-center py-4 col-span-full">لسه ماضفتش ألعاب خاصة.</div>'; return; }
-      rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-      box.innerHTML = rows.map(rom => `<div class="p-3 rounded-2xl bg-black/45 border border-fuchsia-400/25 flex items-center justify-between gap-2">
+
+      if (bc) {
+        const segs = _privCurFolder ? _privCurFolder.split('/').filter(Boolean) : [];
+        let acc = '';
+        bc.innerHTML = `<button type="button" onclick="enterPrivFolder('')" class="px-2 py-0.5 rounded-lg ${!segs.length ? 'bg-violet-500/35 text-white' : 'bg-white/10 text-slate-200'} font-bold">🏠 الرئيسية (${rows.length})</button>` +
+          segs.map((sg, i) => {
+            acc = acc ? acc + '/' + sg : sg;
+            const pEsc = esc(acc);
+            return `<span class="text-slate-500">/</span><button type="button" onclick="enterPrivFolder('${pEsc}')" class="px-2 py-0.5 rounded-lg ${i === segs.length - 1 ? 'bg-sky-500/35 text-white' : 'bg-white/10 text-slate-200'} font-bold">📁 ${esc(sg)}</button>`;
+          }).join('') +
+          (segs.length ? `<button type="button" onclick="enterPrivFolder('${esc(segs.slice(0,-1).join('/'))}')" class="mr-auto px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-amber-200 font-bold">← رجوع</button>` : '');
+      }
+      if (bcPath) bcPath.textContent = _privCurFolder;
+
+      if (!rows.length) {
+        box.innerHTML = '<div class="text-slate-400 text-center py-6 col-span-full">اختر مجلد ألعاب كامل أو ملفات متعددة — كل الألعاب هتتحفظ هنا وتقدر تدخل جوه أي مجلد وتشغلها مباشرة.</div>';
+        return;
+      }
+
+      const prefix = _privCurFolder ? _privCurFolder + '/' : '';
+      const subFolders = new Map();
+      const filesHere = [];
+      for (const rom of rows) {
+        const f = String(rom.folder || '').replace(/^\/+|\/+$/g, '');
+        if (f === _privCurFolder) {
+          filesHere.push(rom);
+        } else if (!_privCurFolder && f) {
+          const top = f.split('/')[0];
+          subFolders.set(top, (subFolders.get(top) || 0) + 1);
+        } else if (prefix && f.startsWith(prefix)) {
+          const rest = f.slice(prefix.length);
+          const next = rest.split('/')[0];
+          const fullNext = _privCurFolder + '/' + next;
+          subFolders.set(fullNext, (subFolders.get(fullNext) || 0) + 1);
+        }
+      }
+
+      filesHere.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      const folderCards = Array.from(subFolders.entries()).map(([fp, cnt]) => {
+        const lbl = fp.split('/').pop();
+        return `<button type="button" onclick="enterPrivFolder('${esc(fp)}')" class="p-3 rounded-2xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 flex items-center justify-between gap-2 text-right transition">
+          <div class="min-w-0 flex items-center gap-2">
+            <span class="text-xl">📁</span>
+            <div class="min-w-0">
+              <div class="font-extrabold text-sky-100 truncate">${esc(lbl)}</div>
+              <div class="text-[10px] text-sky-300">${cnt} لعبة/ملف داخل المجلد</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-sky-500/25 text-sky-100 text-[10px] font-bold shrink-0">دخول ←</span>
+        </button>`;
+      }).join('');
+
+      const fileCards = filesHere.map(rom => `<div class="p-3 rounded-2xl bg-black/45 border border-fuchsia-400/25 flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="font-extrabold text-white truncate">${esc(rom.name)}</div>
           <div class="text-[10px] text-slate-300 mt-0.5"><span class="px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200 font-bold uppercase">${esc(rom.core)}</span> • ${fmtBytes(rom.size)} • خاص 🔒</div>
@@ -716,6 +862,8 @@
           <button type="button" onclick="removePrivateRom('${esc(rom.id)}')" class="px-2 py-1.5 rounded-xl bg-white/10 hover:bg-rose-600/50 text-slate-200 text-[10px]" title="حذف من جهازك فقط">✕</button>
         </div>
       </div>`).join('');
+
+      box.innerHTML = (folderCards + fileCards) || '<div class="text-slate-400 text-center py-6 col-span-full">هذا المجلد فارغ.</div>';
     }
     window.playPrivateRom = async function(id) {
       const rom = await idbGet('private_roms', id);
@@ -767,6 +915,19 @@
     document.getElementById('netplay-server-input').value = localStorage.getItem('abyss_emu_netplay_server') || '';
     document.getElementById('netplay-room-id').value = localStorage.getItem('abyss_emu_netplay_id') || '';
     refreshStats();
+    // Mobile Back Button guard inside Emulator Hub
+    try {
+      history.pushState({ emu: true }, '');
+      window.addEventListener('popstate', () => {
+        if (_privCurFolder) {
+          const segs = _privCurFolder.split('/').filter(Boolean);
+          segs.pop();
+          _privCurFolder = segs.join('/');
+          renderPrivateRoms();
+          history.pushState({ emu: true }, '');
+        }
+      });
+    } catch (e) {}
   </script>
 </body>
 </html>

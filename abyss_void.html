@@ -18,7 +18,7 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        if (typeof tailwind !== 'undefined') tailwind.config = {
+        if (typeof tailwind !== 'undefined') window.tailwind = window.tailwind || {}; tailwind.config = {
             theme: {
                 extend: {
                     colors: {
@@ -54,7 +54,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer onerror="window.lucide=window.lucide||{createIcons:function(){}}"></script>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -1647,12 +1647,61 @@
   ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }
 </style>
 
+<style id="abyss-offline-and-scroll-fix">
+    /* Ensure Abyss Void sidebar always scrolls smoothly on mobile & desktop */
+    #sidebar {
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      max-height: 100dvh !important;
+      min-height: 0 !important;
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior: contain !important;
+    }
+    #sidebar > * {
+      flex-shrink: 0;
+    }
+    /* Offline-safe minimal fallback if Tailwind CDN is unreachable */
+    html, body { background: #020306; color: #f1f5f9; }
+    .hidden { display: none !important; }
+  </style>
+  <script>
+    // Offline guard: prevent crashes if Lucide CDN fails
+    window.lucide = window.lucide || { createIcons: function() {} };
+  </script>
+<style id="abyss-ultra-oled-theme">
+  /* Ultra-Dark Pure OLED Theme (zero bright washout colors) */
+  :root { color-scheme: dark; }
+  html, body { background: #000000 !important; color: #e4e4e7 !important; }
+  aside#sidebar {
+    background: #030407 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    padding-bottom: 90px !important;
+  }
+  aside#sidebar > * { flex-shrink: 0; }
+  .bg-abyss-900, .bg-abyss-900\/95, .bg-abyss-950, .bg-slate-900, .bg-slate-950 {
+    background-color: #040508 !important;
+  }
+  .abyss-sharingan-notif-dot {
+    width: 18px; height: 18px; border-radius: 999px;
+    object-fit: cover; display: inline-block; vertical-align: middle;
+    animation: abyssSharinganSpin 4s linear infinite;
+    box-shadow: 0 0 8px rgba(220, 38, 38, 0.75);
+  }
+  @keyframes abyssSharinganSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+</style>
 </head>
 <body class="h-[100dvh] w-full flex flex-col theme-abyss select-none">
 
     <!-- ABYSS VOID Intro Splash Video (Full Aspect Ratio, Unmuted, Transparent Skip Circle) -->
     <div id="abyss-intro-overlay" aria-label="ABYSS VOID Intro">
-        <video id="abyss-intro-video" playsinline webkit-playsinline preload="auto" autoplay></video>
+        <video id="abyss-intro-video" playsinline webkit-playsinline preload="metadata" muted></video>
         <div id="intro-buffer-spinner">
             <div class="intro-spin-ring"></div>
             <span id="intro-spinner-app-label" style="font-size:11px;color:#bae6fd;font-weight:700;">ABYSS VOID • VØIX_KURØZEN</span>
@@ -1924,7 +1973,7 @@
     <!-- ==================== MAIN APP ==================== -->
     <div id="main-app" class="flex-1 flex w-full h-full overflow-hidden">
         <!-- Sidebar -->
-        <aside id="sidebar" class="fixed inset-y-0 right-0 z-40 w-72 sm:w-80 bg-abyss-900/95 backdrop-blur-xl border-l border-ice-400/15 flex flex-col transform translate-x-full md:translate-x-0 md:static transition-transform duration-300">
+        <aside id="sidebar" class="fixed inset-y-0 right-0 z-40 w-72 sm:w-80 bg-abyss-900/95 backdrop-blur-xl border-l border-ice-400/15 flex flex-col transform translate-x-full md:translate-x-0 md:static transition-transform duration-300 overflow-y-auto overflow-x-hidden min-h-0 max-h-[100dvh]">
             <div class="p-4 border-b border-ice-400/10 flex items-center justify-between">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div id="app-header-icon-box" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-ice-500 to-blue-700 flex items-center justify-center shrink-0 overflow-hidden border border-sky-400/35">
@@ -15603,7 +15652,9 @@
             './sharingan-madara.png',
             './sharingan-kakashi.png',
             './sharingan-sasuke.png',
-            './sharingan-all-eyes.png'
+            './sharingan-all-eyes.png',
+            './sharingan-shisui.png',
+            './rinnegan-tomoe.png'
         ];
         window._msRotateCounters = window._msRotateCounters || {};
         window.getSharinganEyeForUnread = function(unread, roomKey, advance = false) {
@@ -15617,17 +15668,28 @@
             if (cnt === 3) {
                 return `<svg class="sharingan-unread-eye" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#dc2626" stroke="#000" stroke-width="3"/><circle cx="32" cy="32" r="17" fill="none" stroke="#000" stroke-width="2.2"/><circle cx="32" cy="32" r="6" fill="#000"/><g transform="translate(32,15)"><circle r="4.2" fill="#000"/><path d="M-2 -3 Q6 -7 7 1 Q2 -1 -2 -3 Z" fill="#000"/></g><g transform="rotate(120 32 32) translate(32,15)"><circle r="4.2" fill="#000"/><path d="M-2 -3 Q6 -7 7 1 Q2 -1 -2 -3 Z" fill="#000"/></g><g transform="rotate(240 32 32) translate(32,15)"><circle r="4.2" fill="#000"/><path d="M-2 -3 Q6 -7 7 1 Q2 -1 -2 -3 Z" fill="#000"/></g></svg>`;
             }
-            // 4+: rotate smoothly across ALL 5 Mangekyou Sharingans (Itachi, Madara, Kakashi, Sasuke, Shisui)
+            // 4+: PURE RANDOM pick per chat room from the 7-eye Mangekyou / Rinnegan pool (never repeats back-to-back!)
             const key = String(roomKey || 'global');
-            let hash = 0;
-            for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash) + key.charCodeAt(i);
-            const curStep = window._msRotateCounters[key] || 0;
-            if (advance) window._msRotateCounters[key] = (curStep + 1) % MANGEKYOU_BADGE_POOL.length;
-            const idx = Math.abs(hash + cnt + curStep) % MANGEKYOU_BADGE_POOL.length;
-            return `<img class="sharingan-unread-eye" src="${MANGEKYOU_BADGE_POOL[idx]}" alt="Mangekyou Sharingan">`;
+            const pool = MANGEKYOU_BADGE_POOL;
+            if (!window._msRandomPick) window._msRandomPick = {};
+            if (typeof window._msRandomPick[key] !== 'number' || advance) {
+                const prev = window._msRandomPick[key];
+                let next = Math.floor(Math.random() * pool.length);
+                if (pool.length > 1 && next === prev) next = (next + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+                window._msRandomPick[key] = next;
+            }
+            const src = pool[window._msRandomPick[key]];
+            return `<img class="sharingan-unread-eye" src="${src}" alt="Mangekyou Sharingan">`;
         };
 
         window.showSharinganRoomNotif = function(roomCode, senderName, bodyText, skipSound = false, senderAvatar = '') {
+            try {
+                if (window.self !== window.top && typeof MANGEKYOU_BADGE_POOL !== 'undefined') {
+                    const _cnt = (typeof unreadCounts === 'object' && unreadCounts[roomCode]) ? unreadCounts[roomCode] : 1;
+                    const _eyeSrc = _cnt >= 4 ? MANGEKYOU_BADGE_POOL[Math.floor(Math.random() * MANGEKYOU_BADGE_POOL.length)] : './sharingan-itachi.png';
+                    window.parent.postMessage({ type: 'darkos:notif', title: senderName || 'ABYSS VOID', body: String(bodyText || ''), icon: _eyeSrc }, '*');
+                }
+            } catch (e) {}
             const box = document.getElementById('toast-container');
             if (!box) return;
             if (!skipSound) {
@@ -21711,12 +21773,12 @@
             const selAudio = Number((document.getElementById('rc-audio-kbps') || {}).value);
             const abpsOverride = (!isNaN(selAudio) && selAudio >= 0) ? selAudio * 1000 : null;
             const map = {
-                p1: { maxW: 1920, bps: 4000000, abps: 192000, fps: 30 },
-                p2: { maxW: 1920, bps: 2800000, abps: 160000, fps: 30 },
-                p3: { maxW: 1280, bps: 2000000, abps: 128000, fps: 30 },
-                p4: { maxW: 1280, bps: 1500000, abps: 128000, fps: 30 },
-                p5: { maxW: 1280, bps: 1100000, abps: 96000,  fps: 24 },
-                p6: { maxW: 854,  bps: 850000,  abps: 96000,  fps: 24 },
+                p1: { maxW: 1280, bps: 2200000, abps: 128000, fps: 30 },
+                p2: { maxW: 1280, bps: 1600000, abps: 112000, fps: 25 },
+                p3: { maxW: 960,  bps: 1200000, abps: 96000,  fps: 25 },
+                p4: { maxW: 854,  bps: 900000,  abps: 96000,  fps: 24 },
+                p5: { maxW: 640,  bps: 650000,  abps: 64000,  fps: 24 },
+                p6: { maxW: 480,  bps: 420000,  abps: 64000,  fps: 20 },
                 p7: { maxW: 854,  bps: 600000,  abps: 64000,  fps: 24 }
             };
             if (map[preset]) {
@@ -23413,5 +23475,133 @@
         };
     })();
     </script>
+<script id="abyss-back-and-bridge">
+(function() {
+  // 1. Offline-safe intro video & media unblocker (never hang when offline or video missing!)
+  function forceDismissIntroIfStuck() {
+    const iv = document.getElementById('abyss-intro-video');
+    if (iv) {
+      iv.addEventListener('error', function() {
+        const ov = iv.closest('[id*="intro"]');
+        if (ov && ov !== iv) ov.classList.add('hidden');
+        try { if (typeof window.skipIntroVideo === 'function') window.skipIntroVideo(); } catch (e) {}
+      });
+      setTimeout(function() {
+        if (iv.readyState === 0 && (iv.networkState === 3 || !navigator.onLine)) {
+          try { iv.pause(); } catch (e) {}
+          const ov = iv.closest('[id*="intro"]');
+          if (ov && ov !== iv) ov.classList.add('hidden');
+          try { if (typeof window.skipIntroVideo === 'function') window.skipIntroVideo(); } catch (e) {}
+        }
+      }, 1500);
+    }
+    // Ensure ALL videos pause cleanly on error instead of hanging the UI
+    document.querySelectorAll('video').forEach(function(v) {
+      v.setAttribute('playsinline', '');
+      if (v.getAttribute('preload') === 'auto') v.setAttribute('preload', 'metadata');
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', forceDismissIntroIfStuck);
+  else forceDismissIntroIfStuck();
+
+  // 2. Exit confirmation: "are you sure you are going to leave me? 😢"
+  window.addEventListener('beforeunload', function(e) {
+    const msg = 'are you sure you are going to leave me? 😢';
+    e.preventDefault();
+    e.returnValue = msg;
+    return msg;
+  });
+
+  // 3. Stop all media sounds when told by Dark OS
+  window.addEventListener('message', function(e) {
+    if (e.data && e.data.type === 'darkos:mute-all') {
+      document.querySelectorAll('audio,video').forEach(function(el) {
+        try { el.pause(); el.muted = true; } catch (err) {}
+      });
+      try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (err) {}
+    }
+  });
+})();
+</script>
+<script id="abyss-avatar-and-notif-fix">
+(function() {
+  // 1. Persist & apply user's chosen avatar reliably (never get replaced by app icon!)
+  const AV_KEY = 'abyss_user_custom_avatar_v1';
+  function applySavedAvatar(dataUrl) {
+    if (!dataUrl) return;
+    const box = document.getElementById('sidebar-avatar');
+    if (box) {
+      box.innerHTML = `<img src="${dataUrl}" alt="avatar" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />`;
+    }
+    document.querySelectorAll('img[data-my-avatar="1"]').forEach(img => { img.src = dataUrl; });
+  }
+  function saveAndApplyAvatarFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        const cv = document.createElement('canvas');
+        const max = 256;
+        let w = img.width, h = img.height;
+        if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
+        else if (h >= w && h > max) { w = Math.round(w * max / h); h = max; }
+        cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        const compressed = cv.toDataURL('image/jpeg', 0.82);
+        try { localStorage.setItem(AV_KEY, compressed); } catch (e) {}
+        applySavedAvatar(compressed);
+        try { window.parent && window.parent.postMessage({ type: 'darkos:notif', title: 'ABYSS VOID', body: 'تم تحديث صورتك الشخصية بنجاح!' }, '*'); } catch (e) {}
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  document.addEventListener('change', function(e) {
+    const t = e.target;
+    if (t && (t.id === 'custom-avatar-input' || t.id === 'gate-custom-avatar-input') && t.files && t.files[0]) {
+      saveAndApplyAvatarFile(t.files[0]);
+    }
+  }, true);
+
+  // Also make clicking #sidebar-avatar open device photo picker directly!
+  function wireAvatarClick() {
+    try {
+      const saved = localStorage.getItem(AV_KEY);
+      if (saved) applySavedAvatar(saved);
+    } catch (e) {}
+    const box = document.getElementById('sidebar-avatar');
+    if (box && !box.dataset.avWired) {
+      box.dataset.avWired = '1';
+      box.title = 'اضغط لاختيار صورتك/أفاتار من الجهاز';
+      box.style.cursor = 'pointer';
+      box.addEventListener('click', function() {
+        const inp = document.getElementById('custom-avatar-input') || document.getElementById('gate-custom-avatar-input');
+        if (inp) inp.click();
+      });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireAvatarClick);
+  else wireAvatarClick();
+  setTimeout(wireAvatarClick, 1200);
+
+  // 2. Preserve native progressive Sharingan rule (1->2->3 Tomoe -> Mangekyou) & relay to Dark OS!
+
+  // Hook Notification / showToast if present to relay outside into Dark OS!
+  const origAlert = window.showToast;
+  if (typeof origAlert === 'function') {
+    window.showToast = function(msg, type) {
+      try {
+        if (window.self !== window.top && msg) {
+          const _pool = ['./sharingan-itachi.png','./sharingan-madara.png','./sharingan-kakashi.png','./sharingan-sasuke.png','./sharingan-all-eyes.png','./sharingan-shisui.png','./rinnegan-tomoe.png'];
+          const _eye = _pool[Math.floor(Math.random() * _pool.length)];
+          window.parent.postMessage({ type: 'darkos:notif', title: 'ABYSS VOID', body: String(msg).replace(/<[^>]+>/g, ''), icon: _eye }, '*');
+        }
+      } catch (e) {}
+      return origAlert.apply(this, arguments);
+    };
+  }
+})();
+</script>
 </body>
 </html>

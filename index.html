@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
-  <title>Dark OS v16.5 — Windows 11 OLED + ABYSS VOID + Dark AI v58</title>
+  <title>Dark OS OLED Edition — ABYSS VOID + Dark AI v59</title>
   <meta name="theme-color" content="#030407" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./darkos-icon-192.png" />
@@ -450,7 +450,7 @@
       position: fixed;
       top: 10px;
       left: 12px;
-      z-index: 40;
+      z-index: 5;
       padding: 2px 4px;
       border-radius: 0;
       background: transparent !important;
@@ -493,25 +493,32 @@
       border-color: rgba(255, 255, 255, 0.12);
     }
 
-    /* Toast */
+    /* Toast (Windows Bottom-Right above Taskbar + Spinning Sharingan Eye) */
     #toast-stack {
       position: fixed;
-      top: 12px;
+      bottom: calc(var(--taskbar-h) + 12px);
       right: 12px;
+      top: auto;
       z-index: 9800;
       display: flex;
-      flex-direction: column;
+      flex-direction: column-reverse;
       gap: 8px;
-      max-width: min(330px, 90vw);
+      max-width: min(340px, 92vw);
       pointer-events: none;
     }
     .toast-item {
       pointer-events: auto;
-      animation: toastIn 0.2s ease-out;
+      animation: toastInWin 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
-    @keyframes toastIn {
-      from { opacity: 0; transform: translateY(-8px) scale(0.97); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+    @keyframes toastInWin {
+      from { opacity: 0; transform: translateX(22px) scale(0.97); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes eyeSpinToast { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .eye-notif-icon {
+      width: 22px; height: 22px; border-radius: 999px; object-fit: cover; flex-shrink: 0;
+      animation: eyeSpinToast 4.5s linear infinite;
+      box-shadow: 0 0 8px rgba(220, 38, 38, 0.55);
     }
 
     /* Night Light */
@@ -549,7 +556,7 @@
     </div>
     <div class="text-center space-y-1">
       <div class="text-lg font-bold tracking-wide text-white">Dark OS</div>
-      <div id="boot-log" class="text-[11px] mono text-zinc-400">Windows 11 OLED Edition • v2.0</div>
+      <div id="boot-log" class="text-[11px] mono text-zinc-400">Dark OS OLED Edition</div>
     </div>
     <div class="w-52 h-1 rounded-full bg-white/10 overflow-hidden">
       <div id="boot-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-200" style="width: 20%"></div>
@@ -757,7 +764,7 @@
   <!-- Night Light Overlay -->
   <div id="night-overlay" class="hidden"></div>
 
-  <!-- Windows 11 OLED Taskbar -->
+  <!-- Dark OS OLED Taskbar -->
   <footer id="taskbar">
     <!-- Right side (Start + Search + Open Apps) -->
     <div class="flex items-center gap-1 min-w-0 flex-1">
@@ -976,7 +983,20 @@
           o.connect(g); g.connect(_audioCtx.destination);
           o.start(now + start); o.stop(now + start + dur);
         };
-        if (kind === 'notif') { beep(587, 0, 0.12); beep(880, 0.1, 0.18); }
+        if (kind === 'notif') {
+          const ns = OS.notifSound || 'chime';
+          if (ns === 'mute') return;
+          if (ns === 'custom' && window.__customNotifAudioUrl) {
+            const a = new Audio(window.__customNotifAudioUrl);
+            a.volume = Math.max(0, Math.min(1, (OS.vol || 90) / 100));
+            a.play().catch(() => {});
+            return;
+          }
+          if (ns === 'bell') { beep(880, 0, 0.18); beep(1174, 0.16, 0.24); }
+          else if (ns === 'digital') { beep(1040, 0, 0.08, 'square'); beep(1320, 0.11, 0.12, 'square'); }
+          else if (ns === 'wave') { beep(440, 0, 0.28); beep(659, 0.18, 0.34); }
+          else { beep(587, 0, 0.12); beep(880, 0.1, 0.18); }
+        }
         else if (kind === 'click') { beep(720, 0, 0.04, 'triangle'); }
         else if (kind === 'err') { beep(220, 0, 0.15, 'sawtooth'); beep(170, 0.14, 0.2, 'sawtooth'); }
         else if (kind === 'start') { beep(392, 0, 0.16); beep(523, 0.13, 0.18); beep(659, 0.26, 0.26); }
@@ -994,7 +1014,7 @@
           children: {
             'readme.txt': {
               type: 'file',
-              content: 'مرحباً بك في Dark OS v2.0 (Windows 11 OLED Edition)\n\nأهم المزايا:\n- متصفح كامل متعدد التبويبات مع محرك iframe ذكي.\n- نظام نوافذ حقيقي: سحب، تغيير حجم، وتخطيطات التقاط Snap Layouts.\n- مستكشف ملفات بنظام VFS + قارئ ملفات الجهاز.\n- اختصارات: Ctrl+K بحث، Alt+A الإعدادات، Alt+N الإشعارات، Alt+L قفل، Ctrl+Shift+Esc مدير المهام.'
+              content: 'مرحباً بك في Dark OS OLED Edition\n\nأهم المزايا:\n- متصفح كامل متعدد التبويبات مع محرك iframe ذكي.\n- نظام نوافذ حقيقي: سحب، تغيير حجم، وتخطيطات التقاط Snap Layouts.\n- مستكشف ملفات بنظام VFS + قارئ ملفات الجهاز.\n- اختصارات: Ctrl+K بحث، Alt+A الإعدادات، Alt+N الإشعارات، Alt+L قفل، Ctrl+Shift+Esc مدير المهام.'
             },
             'hello.html': {
               type: 'file',
@@ -1040,6 +1060,10 @@
       brightness: 100,
       vol: 90,
       muted: false,
+      clock24: false,
+      notifSound: 'chime',
+      hiddenSongs: [],
+      customIcons: {},
       lockPin: '',
       autoLock: false,
       stickyNote: '',
@@ -1124,7 +1148,6 @@
     const BASE_APPS = [
       { id: 'browser', label: 'المتصفح', bg: 'from-sky-500/30 to-blue-600/25 border-sky-400/40', color: 'text-sky-300', svg: `<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/>` },
       { id: 'files', label: 'الملفات', bg: 'from-amber-500/30 to-orange-600/20 border-amber-400/40', color: 'text-amber-300', svg: `<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>` },
-      { id: 'ai', label: 'Dark AI', bg: 'from-emerald-500/30 to-teal-600/25 border-emerald-400/40', color: 'text-emerald-300', svg: `<path d="M12 3a4 4 0 0 1 4 4v1h1a3 3 0 0 1 0 6h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1 0-6h1V7a4 4 0 0 1 4-4z"/><circle cx="10" cy="11" r="1"/><circle cx="14" cy="11" r="1"/>` },
       { id: 'yt', label: 'يوتيوب', bg: 'from-rose-500/30 to-red-600/25 border-rose-400/40', color: 'text-rose-300', svg: `<rect x="2.5" y="5" width="19" height="14" rx="4"/><polygon points="10 9 15 12 10 15" fill="currentColor" stroke="none"/>` },
       { id: 'store', label: 'تثبيت تطبيق', bg: 'from-teal-500/30 to-emerald-600/20 border-teal-400/40', color: 'text-teal-300', svg: `<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>` },
       { id: 'terminal', label: 'الطرفية', bg: 'from-zinc-700/60 to-zinc-900 border-emerald-400/35', color: 'text-emerald-400', svg: `<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>` },
@@ -1144,10 +1167,14 @@
       { id: 'bt', label: 'البلوتوث', bg: 'from-blue-500/25 to-indigo-600/20 border-blue-400/35', color: 'text-blue-300', svg: `<polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/>` },
       { id: 'phone', label: 'الاتصال', bg: 'from-emerald-500/25 to-teal-600/20 border-emerald-400/35', color: 'text-emerald-300', svg: `<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/>` },
       { id: 'pkg', label: 'APK / EXE', bg: 'from-violet-500/25 to-fuchsia-600/20 border-violet-400/35', color: 'text-violet-300', svg: `<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>` },
-      { id: 'dark_ai_v58', label: 'Dark AI v58', bg: 'from-emerald-500/35 to-cyan-600/25 border-emerald-400/50', color: 'text-emerald-200', svg: `<path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 0 6h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1 0-6h1V6a4 4 0 0 1 4-4z"/><path d="M9 10h6M12 7v6"/><path d="M8 20h8"/>` },
+      { id: 'dark_ai_v58', label: 'Dark AI', bg: 'from-emerald-500/35 to-cyan-600/25 border-emerald-400/50', color: 'text-emerald-200', svg: `<path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 0 6h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1 0-6h1V6a4 4 0 0 1 4-4z"/><path d="M9 10h6M12 7v6"/><path d="M8 20h8"/>` },
       { id: 'abyss_void', label: 'ABYSS VOID', bg: 'from-violet-600/35 to-fuchsia-600/25 border-violet-400/50', color: 'text-violet-200', svg: `<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9M12 7a5 5 0 0 1 5 5"/><circle cx="12" cy="12" r="2"/>` },
       { id: 'emulator_hub', label: 'المحاكيات', bg: 'from-indigo-500/35 to-sky-600/25 border-sky-400/45', color: 'text-sky-200', svg: `<rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="16" cy="10.5" r="0.8" fill="currentColor"/><circle cx="18" cy="13" r="0.8" fill="currentColor"/>` },
       { id: 'android_launcher', label: 'Launcher', bg: 'from-purple-500/30 to-indigo-600/25 border-purple-400/40', color: 'text-purple-200', svg: `<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>` },
+      { id: 'converter', label: 'محوّل الوحدات', bg: 'from-teal-500/30 to-cyan-600/25 border-teal-400/40', color: 'text-teal-200', svg: `<path d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>` },
+      { id: 'qr', label: 'QR وكلمات سر', bg: 'from-indigo-500/30 to-blue-600/25 border-indigo-400/40', color: 'text-indigo-200', svg: `<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6"/>` },
+      { id: 'cloud', label: 'السحابة والمساحة', bg: 'from-sky-500/35 to-indigo-600/25 border-sky-400/45', color: 'text-sky-200', svg: `<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>` },
+      { id: 'timer', label: 'بومودورو', bg: 'from-orange-500/30 to-rose-600/25 border-orange-400/40', color: 'text-orange-200', svg: `<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>` },
       { id: 'settings', label: 'الإعدادات', bg: 'from-zinc-600/40 to-zinc-800/50 border-white/20', color: 'text-zinc-200', svg: `<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>` }
     ];
 
@@ -1164,38 +1191,112 @@
       return [...BASE_APPS, ...custom];
     }
 
+    const APP_ICON_IMG = {
+      browser: './app-browser.png',
+      files: './app-files.png',
+      dark_ai_v58: './darkai-icon-192.png',
+      abyss_void: './abyss-void-main.png',
+      emulator_hub: './itachi-playstation.png',
+      android_launcher: './extra-system-update.png',
+      calc: './app-calculator.png',
+      music: './app-music.png',
+      photos: './app-gallery.png',
+      media: './app-gallery.png',
+      notes: './app-notes.png',
+      pdf: './app-notes.png',
+      paint: './app-themes.png',
+      tasks: './app-calendar.png',
+      alarm: './app-clock.png',
+      settings: './app-settings.png',
+      bt: './app-settings.png',
+      phone: './app-messages.png',
+      terminal: './extra-terminal.png',
+      code: './app-com.png',
+      store: './naruto-appstore.png',
+      library: './app-backup.png',
+      perf: './extra-cyber-shield.png',
+      pkg: './extra-vault-lock.png',
+      android: './app-com.png'
+    };
+
+    APP_ICON_IMG.converter = './app-weather.png';
+    APP_ICON_IMG.qr = './extra-cyber-shield.png';
+    APP_ICON_IMG.timer = './app-clock.png';
+    APP_ICON_IMG.cloud = './app-backup.png';
+    const EYE_NOTIF_POOL = [
+      './sharingan-itachi.png',
+      './sharingan-madara.png',
+      './sharingan-kakashi.png',
+      './sharingan-sasuke.png',
+      './sharingan-all-eyes.png',
+      './sharingan-shisui.png',
+      './rinnegan-tomoe.png'
+    ];
+    function randomEyeIcon() {
+      return EYE_NOTIF_POOL[Math.floor(Math.random() * EYE_NOTIF_POOL.length)];
+    }
+
     function iconHtml(app, small = false) {
       const sz = small ? 'w-5 h-5' : 'w-6 h-6';
+      const customSrc = (OS.customIcons && OS.customIcons[app.id]) || '';
+      if (customSrc) {
+        const isz = small ? 'w-7 h-7 rounded-lg' : 'w-full h-full rounded-[inherit]';
+        return `<img src="${esc(customSrc)}" alt="${esc(app.label)}" class="${isz} object-cover" loading="eager" />`;
+      }
       if (app.isCustom) {
         return `<span class="${small ? 'text-base' : 'text-xl'} leading-none">${esc(app.emoji)}</span>`;
       }
-      return `<svg class="${sz} ${app.color}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${app.svg}</svg>`;
+      const imgSrc = APP_ICON_IMG[app.id];
+      const svgFallback = `<svg class="${sz} ${app.color}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="${imgSrc ? 'display:none;' : ''}">${app.svg}</svg>`;
+      if (imgSrc) {
+        const isz = small ? 'w-7 h-7 rounded-lg' : 'w-full h-full rounded-[inherit]';
+        return `<img src="${imgSrc}" alt="${esc(app.label)}" class="${isz} object-cover" loading="eager" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';" />${svgFallback}`;
+      }
+      return svgFallback;
     }
 
     // =========================================================================
     // 4. NOTIFICATIONS & TOASTS
     // =========================================================================
     let _unreadNotifs = 0;
-    function toast(msg, title = 'Dark OS') {
+    function toast(msg, title = 'Dark OS', iconUrl = '') {
       const stack = document.getElementById('toast-stack');
       if (!stack) return;
+      const eye = iconUrl || randomEyeIcon();
       const el = document.createElement('div');
-      el.className = 'toast-item p-3 rounded-xl bg-[#0c1018]/95 border border-sky-400/35 shadow-2xl text-xs cursor-pointer';
-      el.innerHTML = `<div class="font-bold text-sky-300">${esc(title)}</div><div class="text-zinc-200 mt-0.5">${esc(msg)}</div>`;
+      el.className = 'toast-item p-3 rounded-xl bg-[#070a11]/95 border border-red-500/35 shadow-2xl text-xs cursor-pointer flex items-start gap-2.5 backdrop-blur-xl';
+      el.innerHTML = `<img src="${esc(eye)}" class="eye-notif-icon" alt="" onerror="this.style.display='none'" /><div class="min-w-0 flex-1"><div class="font-bold text-sky-300 flex items-center justify-between gap-2"><span class="truncate">${esc(title)}</span><span class="text-[9.5px] mono text-zinc-500">${esc(formatClockTime())}</span></div><div class="text-zinc-200 mt-0.5 leading-snug">${esc(msg)}</div></div>`;
       el.onclick = () => el.remove();
       stack.appendChild(el);
-      setTimeout(() => el.remove(), 3800);
+      setTimeout(() => el.remove(), 4500);
     }
 
-    function pushNotif(title, body, silent = false) {
+    function formatClockTime(d) {
+      const dt = d || (typeof getCloudNow === 'function' ? getCloudNow() : new Date());
+      try {
+        return new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Africa/Cairo',
+          hour: '2-digit', minute: '2-digit', hour12: !OS.clock24
+        }).format(dt);
+      } catch {
+        return dt.toTimeString().slice(0, 5);
+      }
+    }
+    function pushNotif(title, body, silent = false, iconUrl = '') {
       const now = new Date();
-      OS.notifs = [{ title, body, time: now.toTimeString().slice(0, 5) }, ...(OS.notifs || [])].slice(0, 30);
+      const _nIcon = iconUrl || randomEyeIcon();
+      OS.notifs = [{ title, body, time: formatClockTime(now), icon: _nIcon }, ...(OS.notifs || [])].slice(0, 30);
+      try {
+        if (!OS.dnd && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          new Notification(title, { body, icon: './darkos-icon-192.png' });
+        }
+      } catch {}
       saveState();
       _unreadNotifs++;
       renderNotifBadge();
       renderNotifList();
       if (!OS.dnd) {
-        toast(body, title);
+        toast(body, title, _nIcon);
         if (!silent) playTone('notif');
       }
     }
@@ -1215,9 +1316,12 @@
         return;
       }
       box.innerHTML = OS.notifs.map((n) => `
-        <div class="p-2.5 rounded-xl bg-white/[0.04] border border-white/10">
-          <div class="flex justify-between text-[11px] font-bold text-sky-200"><span>${esc(n.title)}</span><span class="mono text-[9.5px] text-zinc-500">${esc(n.time)}</span></div>
-          <div class="text-[11px] text-zinc-300 mt-0.5">${esc(n.body)}</div>
+        <div class="p-2.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-start gap-2">
+          <img src="${esc(n.icon || randomEyeIcon())}" class="eye-notif-icon" style="width:20px;height:20px;" alt="" onerror="this.style.display='none'" />
+          <div class="min-w-0 flex-1">
+            <div class="flex justify-between text-[11px] font-bold text-sky-200"><span>${esc(n.title)}</span><span class="mono text-[9.5px] text-zinc-500">${esc(n.time)}</span></div>
+            <div class="text-[11px] text-zinc-300 mt-0.5">${esc(n.body)}</div>
+          </div>
         </div>`).join('');
     }
 
@@ -1254,10 +1358,23 @@
       document.documentElement.style.setProperty('--icon-svg-size', iSvg + 'px');
       document.documentElement.style.setProperty('--icon-font-size', iFont + 'px');
       const _deskWall = OS.customWall || OS.customWallpaper || '';
+      const _deskEl = document.getElementById('desktop');
       if (_deskWall) {
-        document.body.style.background = `#020306 url("${_deskWall}") center/cover no-repeat fixed`;
+        document.body.style.backgroundImage = `url("${_deskWall}")`;
+        document.body.style.backgroundSize = 'cover';
+        document.body.style.backgroundPosition = 'center';
+        document.body.style.backgroundRepeat = 'no-repeat';
+        document.body.style.backgroundAttachment = 'fixed';
+        document.body.style.backgroundColor = '#020306';
+        if (_deskEl) _deskEl.style.background = 'transparent';
       } else {
-        document.body.style.background = '';
+        document.body.style.backgroundImage = '';
+        document.body.style.backgroundSize = '';
+        document.body.style.backgroundPosition = '';
+        document.body.style.backgroundRepeat = '';
+        document.body.style.backgroundAttachment = '';
+        document.body.style.backgroundColor = '';
+        if (_deskEl) _deskEl.style.background = '';
       }
       const _ls = document.getElementById('lock-screen');
       if (_ls) {
@@ -1489,6 +1606,21 @@
     function closeWin(id) {
       const w = _wins[id];
       if (!w) return;
+      // Immediately mute & stop ALL sounds, videos, iframes & speech synthesis inside this window!
+      try {
+        w.el.querySelectorAll('audio, video').forEach((m) => {
+          try { m.pause(); m.muted = true; m.currentTime = 0; m.removeAttribute('src'); m.load(); } catch {}
+        });
+        w.el.querySelectorAll('iframe').forEach((fr) => {
+          try { fr.contentWindow && fr.contentWindow.postMessage({ type: 'darkos:mute-all' }, '*'); } catch {}
+          try { fr.src = 'about:blank'; } catch {}
+        });
+        if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch {} }
+        if (id === 'media' || id === 'music') {
+          const ma = document.getElementById('mini-audio');
+          if (ma) ma.classList.add('hidden');
+        }
+      } catch {}
       if (typeof w.cleanup === 'function') {
         try { w.cleanup(); } catch {}
       }
@@ -1661,7 +1793,7 @@
                 <button type="button" data-act="ext2" class="px-4 py-2 rounded-xl bg-emerald-500 text-zinc-950">فتح في تبويب جديد</button>
               </div>
             </div>
-            <iframe data-el="frame" class="w-full h-full border-0 bg-white" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            <iframe data-el="frame" class="w-full h-full border-0 bg-white" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-read; clipboard-write; microphone; camera; gamepad" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
           </div>
         </div>`, (body) => {
         const frame = body.querySelector('[data-el="frame"]');
@@ -1728,6 +1860,7 @@
     // 8. APPS IMPLEMENTATION
     // =========================================================================
     function openApp(name, arg) {
+      if (name === 'ai') name = 'dark_ai_v58';
       closeAllPopups();
       _recentApps = [name, ..._recentApps.filter((x) => x !== name)].slice(0, 6);
       renderStartMenu();
@@ -1771,7 +1904,7 @@
             <!-- Viewport -->
             <div class="flex-1 relative min-h-0 bg-[#07090f]">
               <div id="br-loader" class="hidden absolute top-0 left-0 right-0 h-0.5 bg-sky-400/30 z-20"><div class="h-full w-1/3 bg-sky-400 animate-pulse"></div></div>
-              <iframe id="br-frame" class="hidden w-full h-full border-0 bg-white" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+              <iframe id="br-frame" class="hidden w-full h-full border-0 bg-white" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-read; clipboard-write; microphone; camera; gamepad" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
               <div id="br-page" class="w-full h-full overflow-y-auto p-5" dir="rtl"></div>
             </div>
           </div>`, (body) => {
@@ -1787,7 +1920,12 @@
           const SPEED_DIAL = [
             { name: 'ويكيبيديا عربي', url: 'https://ar.m.wikipedia.org/', icon: '📖' },
             { name: 'Archive.org', url: 'https://archive.org/', icon: '🏛️' },
-            { name: 'Dark AI v58', url: './dark_ai.html', icon: '🧠' },
+            { name: 'Dark AI v59', url: './dark_ai.html', icon: '🧠' },
+            { name: 'ChatGPT', url: 'https://chatgpt.com/', icon: '💬' },
+            { name: 'Gemini', url: 'https://gemini.google.com/app', icon: '✨' },
+            { name: 'Claude', url: 'https://claude.ai/', icon: '🟠' },
+            { name: 'Perplexity', url: 'https://www.perplexity.ai/', icon: '🔎' },
+            { name: 'DeepSeek', url: 'https://chat.deepseek.com/', icon: '🐋' },
             { name: 'ABYSS VOID', url: './abyss_void.html', icon: '⚡' },
             { name: 'المحاكيات', url: './emulator_hub.html', icon: '🎮' },
             { name: 'MDN عربي', url: 'https://developer.mozilla.org/ar/', icon: '💻' },
@@ -2763,7 +2901,7 @@
           const prev = body.querySelector('#cd-prev');
           area.value = fileObj.content || '';
           const cons = body.querySelector('#cd-console');
-          const conHook = `<script>(function(){const s=(t,a)=>{try{parent.postMessage({darkCon:t,msg:a.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' ')},'*')}catch{}};const ol=console.log,oe=console.error;console.log=(...a)=>{s('log',a);ol(...a)};console.error=(...a)=>{s('err',a);oe(...a)};window.addEventListener('error',e=>s('err',[e.message]));})();<\/script>`;
+          const conHook = `<${'script'}>(function(){const s=(t,a)=>{try{parent.postMessage({darkCon:t,msg:a.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' ')},'*')}catch{}};const ol=console.log,oe=console.error;console.log=(...a)=>{s('log',a);ol(...a)};console.error=(...a)=>{s('err',a);oe(...a)};window.addEventListener('error',e=>s('err',[e.message]));})();<\/script>`;
           const onConMsg = (e) => {
             if (!e.data || !e.data.darkCon || !document.body.contains(cons)) return;
             const d = document.createElement('div');
@@ -2815,99 +2953,320 @@
       }
 
       // -----------------------------------------------------------------------
-      // I. SCIENTIFIC CALCULATOR (Safe Expression Parser — Zero Bugs!)
+      // I. CASIO fx-570ES PLUS + GRAPHING / CIRCLES / PIE / EQUATION SOLVER STUDIO
       // -----------------------------------------------------------------------
       else if (name === 'calc') {
-        createWindow('calc', 'الحاسبة العلمية', 360, 500, `
-          <div class="h-full p-3 flex flex-col gap-2 text-xs" dir="ltr">
-            <div class="flex items-center justify-between">
-              <button type="button" id="cl-mode" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/35 text-amber-200 font-bold text-[10.5px]">DEG</button>
-              <span id="cl-hist" class="mono text-[10.5px] text-zinc-400 truncate max-w-[220px]"></span>
+        createWindow('calc', 'Casio fx-570ES PLUS — حاسبة + رسم بياني ومعادلات', 440, 650, `
+          <div class="h-full p-2.5 flex flex-col gap-2 text-xs bg-[#0d1118]" dir="ltr">
+            <!-- Tabs -->
+            <div class="grid grid-cols-4 gap-1 text-[10.5px] font-bold" dir="rtl">
+              <button type="button" data-ctab="calc" class="ctab py-1.5 rounded-lg bg-sky-500 text-zinc-950">حساب وكسور</button>
+              <button type="button" data-ctab="graph" class="ctab py-1.5 rounded-lg bg-white/10 text-zinc-200">منحنيات</button>
+              <button type="button" data-ctab="circle" class="ctab py-1.5 rounded-lg bg-white/10 text-zinc-200">دوائر وقطاعات</button>
+              <button type="button" data-ctab="solve" class="ctab py-1.5 rounded-lg bg-white/10 text-zinc-200">معادلات</button>
             </div>
-            <input id="cl-in" type="text" value="0" class="w-full bg-black border border-white/15 rounded-xl px-3 py-3 text-right mono text-2xl font-bold text-emerald-300 outline-none focus:border-sky-400" />
-            <div id="cl-grid" class="flex-1 grid grid-cols-5 gap-1.5 font-bold text-xs"></div>
+
+            <!-- TAB 1: CASIO NATURAL CALC -->
+            <div id="cp-calc" class="cp flex-1 flex flex-col gap-2 min-h-0">
+              <div class="rounded-xl bg-[#b9c8b4] text-[#111b12] border-2 border-[#39453c] p-2.5 shadow-inner flex flex-col justify-between min-h-[112px]">
+                <div class="flex items-center justify-between text-[9.5px] font-bold opacity-80">
+                  <div class="flex items-center gap-1.5"><span id="c570-deg-badge" class="px-1 rounded bg-[#111b12] text-[#b9c8b4]">D</span><span>Math</span><span>S⇔D</span></div>
+                  <span class="mono">fx-570ES PLUS</span>
+                </div>
+                <div id="c570-expr-view" class="min-h-[36px] flex items-center flex-wrap gap-1 text-base font-bold py-1 overflow-x-auto"></div>
+                <div id="c570-frac-builder" class="hidden items-center gap-1.5 bg-[#9fb09a] border border-[#2d3a2f] rounded-lg px-2 py-1">
+                  <div class="flex flex-col items-center">
+                    <input id="c570-num" type="text" inputmode="decimal" placeholder="بسط" class="w-16 text-center bg-white/85 text-[#111b12] font-bold text-xs rounded px-1 py-0.5 outline-none border border-[#2d3a2f]" />
+                    <div class="w-16 h-[2px] bg-[#111b12] my-0.5"></div>
+                    <input id="c570-den" type="text" inputmode="decimal" placeholder="مقام" class="w-16 text-center bg-white/85 text-[#111b12] font-bold text-xs rounded px-1 py-0.5 outline-none border border-[#2d3a2f]" />
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <button type="button" id="c570-frac-ok" class="px-2 py-0.5 rounded bg-[#111b12] text-[#d7ead0] text-[10px] font-bold">إدراج ✓</button>
+                    <button type="button" id="c570-frac-cancel" class="px-2 py-0.5 rounded bg-black/20 text-[#111b12] text-[10px] font-bold">إلغاء</button>
+                  </div>
+                </div>
+                <div class="flex items-end justify-between gap-2 border-t border-[#111b12]/20 pt-1">
+                  <div id="c570-res-frac" class="text-sm font-bold flex items-center gap-1"></div>
+                  <div id="c570-res-dec" class="mono text-xl font-extrabold text-right ml-auto">0</div>
+                </div>
+              </div>
+              <input id="c570-in" type="text" placeholder="مثال: (3/4)+(1/2) أو sin(30)" class="w-full bg-black/70 border border-white/15 rounded-lg px-2.5 py-1.5 text-right mono text-xs text-emerald-300 outline-none focus:border-sky-400" />
+              <div class="grid grid-cols-5 gap-1.5 font-bold text-[11px]">
+                <button type="button" id="c570-mode" class="py-1.5 rounded-lg bg-amber-500/25 border border-amber-400/40 text-amber-200">DEG</button>
+                <button type="button" id="c570-btn-frac" class="py-1.5 rounded-lg bg-sky-500/30 border border-sky-400/50 text-sky-100">□/□</button>
+                <button type="button" id="c570-btn-sd" class="py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400/40 text-emerald-200">S⇔D</button>
+                <button type="button" data-k="√(" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100">√□</button>
+                <button type="button" data-k="^2" class="py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100">x²</button>
+              </div>
+              <div id="c570-grid" class="flex-1 grid grid-cols-5 gap-1.5 font-bold text-xs"></div>
+            </div>
+
+            <!-- TAB 2: GRAPHING & TRIG CURVES -->
+            <div id="cp-graph" class="cp hidden flex-1 flex flex-col gap-2 min-h-0" dir="rtl">
+              <div class="flex gap-1.5">
+                <input id="gr-fn" type="text" dir="ltr" value="sin(x)" placeholder="f(x) مثل sin(x), x^2-4, cos(x), tan(x)" class="flex-1 bg-black/70 border border-white/15 rounded-lg px-2.5 py-1.5 mono text-xs text-sky-300 outline-none" />
+                <button type="button" id="gr-draw" class="px-3 py-1.5 rounded-lg bg-sky-500 text-zinc-950 font-bold">ارسم</button>
+              </div>
+              <div class="flex flex-wrap gap-1 text-[10px]">
+                <button type="button" data-gr="sin(x)" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20">جا sin</button>
+                <button type="button" data-gr="cos(x)" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20">جتا cos</button>
+                <button type="button" data-gr="tan(x)" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20">ظا tan</button>
+                <button type="button" data-gr="x^2" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20">x²</button>
+                <button type="button" data-gr="x^3" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20">x³</button>
+                <button type="button" data-gr="1/x" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20">1/x</button>
+                <button type="button" id="gr-zin" class="px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-200 mr-auto">تكبير +</button>
+                <button type="button" id="gr-zout" class="px-2 py-0.5 rounded bg-amber-500/25 text-amber-200">تصغير −</button>
+              </div>
+              <canvas id="gr-cv" width="400" height="320" class="w-full flex-1 bg-[#05080f] rounded-xl border border-white/15"></canvas>
+            </div>
+
+            <!-- TAB 3: CIRCLES & PIE CHARTS -->
+            <div id="cp-circle" class="cp hidden flex-1 flex flex-col gap-2 min-h-0" dir="rtl">
+              <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+                <button type="button" id="ci-mode-circle" class="py-1.5 rounded-lg bg-emerald-500/30 border border-emerald-400/50 text-emerald-100">دائرة (نصف قطر)</button>
+                <button type="button" id="ci-mode-pie" class="py-1.5 rounded-lg bg-white/10 text-zinc-200">قطاعات دائرية (Pie)</button>
+              </div>
+              <div id="ci-box-circle" class="flex items-center gap-2">
+                <input id="ci-r" type="number" min="1" value="5" class="w-24 bg-black/70 border border-white/15 rounded-lg px-2 py-1.5 text-white mono text-center" />
+                <span class="text-zinc-300">نصف القطر (r)</span>
+                <button type="button" id="ci-draw-circle" class="mr-auto px-3 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-bold">ارسم</button>
+              </div>
+              <div id="ci-box-pie" class="hidden flex gap-1.5">
+                <input id="ci-pie-vals" type="text" dir="ltr" value="40, 25, 20, 15" placeholder="مثال: 40, 25, 20, 15" class="flex-1 bg-black/70 border border-white/15 rounded-lg px-2 py-1.5 text-white mono" />
+                <button type="button" id="ci-draw-pie" class="px-3 py-1.5 rounded-lg bg-sky-500 text-zinc-950 font-bold">ارسم</button>
+              </div>
+              <canvas id="ci-cv" width="400" height="270" class="w-full flex-1 bg-[#05080f] rounded-xl border border-white/15"></canvas>
+              <div id="ci-info" class="p-2 rounded-xl bg-black/50 border border-white/10 text-[11px] text-emerald-200 text-center mono"></div>
+            </div>
+
+            <!-- TAB 4: EQUATIONS & TRIG SOLVER -->
+            <div id="cp-solve" class="cp hidden flex-1 overflow-y-auto space-y-3" dir="rtl">
+              <div class="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
+                <div class="font-bold text-sky-300">حل معادلة تربيعية: ax² + bx + c = 0</div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <input id="sq-a" type="number" value="1" placeholder="a" class="bg-black/70 border border-white/15 rounded-lg px-2 py-1.5 text-white mono text-center" />
+                  <input id="sq-b" type="number" value="-5" placeholder="b" class="bg-black/70 border border-white/15 rounded-lg px-2 py-1.5 text-white mono text-center" />
+                  <input id="sq-c" type="number" value="6" placeholder="c" class="bg-black/70 border border-white/15 rounded-lg px-2 py-1.5 text-white mono text-center" />
+                </div>
+                <button type="button" id="sq-solve" class="w-full py-1.5 rounded-lg bg-sky-500 text-zinc-950 font-bold">احسب الجذور</button>
+                <div id="sq-out" class="mono text-[11.5px] text-emerald-200 leading-relaxed"></div>
+              </div>
+              <div class="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
+                <div class="font-bold text-amber-300">حل الدوال المثلثية (جا / جتا / ظا)</div>
+                <div class="flex gap-2">
+                  <input id="tg-ang" type="number" value="30" placeholder="الزاوية بالدرجات" class="flex-1 bg-black/70 border border-white/15 rounded-lg px-2.5 py-1.5 text-white mono text-center" />
+                  <button type="button" id="tg-solve" class="px-4 py-1.5 rounded-lg bg-amber-500 text-zinc-950 font-bold">احسب</button>
+                </div>
+                <div id="tg-out" class="mono text-[11.5px] text-amber-100 leading-relaxed"></div>
+              </div>
+            </div>
           </div>`, (body) => {
-          let deg = true;
-          const inp = body.querySelector('#cl-in');
-          const hist = body.querySelector('#cl-hist');
-          const modeBtn = body.querySelector('#cl-mode');
-          const grid = body.querySelector('#cl-grid');
-          const keys = [
-            'sin','cos','tan','√','C',
-            'asin','acos','atan','^','⌫',
-            'log','ln','π','e','(',
-            ')','7','8','9','/',
-            '4','5','6','*','%',
-            '1','2','3','-','!',
-            '0','.','+','='
-          ];
-          grid.innerHTML = keys.map((k) => `<button type="button" data-k="${k}" class="rounded-xl ${k === '=' ? 'col-span-2 bg-emerald-500 text-zinc-950 font-bold text-base' : (k === 'C' ? 'bg-rose-500/25 text-rose-200' : 'bg-white/[0.07] hover:bg-white/[0.14] text-zinc-100')}">${k}</button>`).join('');
+          // Tab switching
+          body.querySelectorAll('.ctab').forEach((btn) => {
+            btn.onclick = () => {
+              body.querySelectorAll('.ctab').forEach((x) => x.className = 'ctab py-1.5 rounded-lg bg-white/10 text-zinc-200');
+              btn.className = 'ctab py-1.5 rounded-lg bg-sky-500 text-zinc-950';
+              body.querySelectorAll('.cp').forEach((p) => p.classList.add('hidden'));
+              body.querySelector('#cp-' + btn.dataset.ctab).classList.remove('hidden');
+              if (btn.dataset.ctab === 'graph') drawGraph();
+              if (btn.dataset.ctab === 'circle') drawCircle();
+            };
+          });
 
-          const fact = (n) => {
-            if (n < 0 || !Number.isFinite(n)) return NaN;
-            let r = 1;
-            for (let i = 2; i <= Math.min(170, Math.floor(n)); i++) r *= i;
-            return r;
+          // --- TAB 1: Casio Natural Calc ---
+          let deg = true, expr = '', lastAns = 0, showAsFraction = true, lastVal = null;
+          const inp = body.querySelector('#c570-in');
+          const exprView = body.querySelector('#c570-expr-view');
+          const resFracEl = body.querySelector('#c570-res-frac');
+          const resDecEl = body.querySelector('#c570-res-dec');
+          const degBadge = body.querySelector('#c570-deg-badge');
+          const modeBtn = body.querySelector('#c570-mode');
+          const fracBuilder = body.querySelector('#c570-frac-builder');
+          const numIn = body.querySelector('#c570-num');
+          const denIn = body.querySelector('#c570-den');
+          const grid = body.querySelector('#c570-grid');
+
+          const gcd = (a, b) => { a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b)); while (b) { const t = b; b = a % b; a = t; } return a || 1; };
+          const toFraction = (x, maxDen = 10000) => {
+            if (!Number.isFinite(x)) return null;
+            if (Math.abs(x - Math.round(x)) < 1e-10) return { n: Math.round(x), d: 1 };
+            const sign = x < 0 ? -1 : 1; let v = Math.abs(x), h1 = 1, h2 = 0, k1 = 0, k2 = 1, b = v;
+            for (let i = 0; i < 20; i++) {
+              const a = Math.floor(b), h = a * h1 + h2, k = a * k1 + k2;
+              if (k > maxDen) break; h2 = h1; h1 = h; k2 = k1; k1 = k;
+              if (Math.abs(v - h1 / k1) < 1e-9 || Math.abs(b - a) < 1e-12) break;
+              b = 1 / (b - a);
+            }
+            const g = gcd(h1, k1); return { n: sign * (h1 / g), d: k1 / g };
           };
-
-          const safeEval = (raw) => {
-            let ex = String(raw)
-              .replace(/\s+/g, '')
-              .replace(/(\d)(π|e|\(|sin|cos|tan|asin|acos|atan|log|ln|√)/g, '$1*$2')
-              .replace(/π/g, `(${Math.PI})`)
-              .replace(/\be\b/g, `(${Math.E})`)
-              .replace(/(\d+(?:\.\d+)?)!/g, 'fact($1)')
-              .replace(/√\(/g, 'Math.sqrt(')
-              .replace(/√(\d+(?:\.\d+)?)/g, 'Math.sqrt($1)')
-              .replace(/log\(/g, 'Math.log10(')
-              .replace(/ln\(/g, 'Math.log(')
-              .replace(/\^/g, '**')
-              .replace(/%/g, '/100');
-
-            // Safe trig substitution supporting nested parens via helper functions
-            const SIN = (x) => Math.sin(deg ? (x * Math.PI) / 180 : x);
-            const COS = (x) => Math.cos(deg ? (x * Math.PI) / 180 : x);
-            const TAN = (x) => Math.tan(deg ? (x * Math.PI) / 180 : x);
-            const ASIN = (x) => (deg ? (Math.asin(x) * 180) / Math.PI : Math.asin(x));
-            const ACOS = (x) => (deg ? (Math.acos(x) * 180) / Math.PI : Math.acos(x));
-            const ATAN = (x) => (deg ? (Math.atan(x) * 180) / Math.PI : Math.atan(x));
-
-            ex = ex
-              .replace(/\basin\(/g, 'ASIN(')
-              .replace(/\bacos\(/g, 'ACOS(')
-              .replace(/\batan\(/g, 'ATAN(')
-              .replace(/\bsin\(/g, 'SIN(')
-              .replace(/\bcos\(/g, 'COS(')
-              .replace(/\btan\(/g, 'TAN(');
-
-            const check = ex.replace(/Math\.(sqrt|log10|log)|ASIN|ACOS|ATAN|SIN|COS|TAN|fact/g, '');
-            if (!/^[0-9+\-*/().,]+$/.test(check)) throw new Error('Invalid');
+          const renderStackedFracHtml = (n, d) => `<span class="inline-flex flex-col items-center leading-none align-middle mx-0.5"><span class="px-1 border-b-[1.5px] border-current text-[0.78em]">${esc(n)}</span><span class="px-1 text-[0.78em]">${esc(d)}</span></span>`;
+          const renderExprPretty = () => {
+            if (!expr) { exprView.innerHTML = '<span class="opacity-45 text-sm">0</span>'; return; }
+            exprView.innerHTML = esc(expr)
+              .replace(/\(([^()\/]+)\/([^()\/]+)\)/g, (_, a, b) => renderStackedFracHtml(a, b))
+              .replace(/(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)/g, (_, a, b) => renderStackedFracHtml(a, b))
+              .replace(/\*/g, '×');
+          };
+          const fact = (n) => { if (n < 0 || !Number.isFinite(n)) return NaN; let r = 1; for (let i = 2; i <= Math.min(170, Math.floor(n)); i++) r *= i; return r; };
+          const safeEval = (raw, xVal = null) => {
+            let ex = String(raw || '').replace(/\s+/g, '').replace(/×/g, '*').replace(/÷/g, '/')
+              .replace(/Ans/gi, `(${lastAns})`);
+            if (xVal !== null) ex = ex.replace(/\bx\b/gi, `(${xVal})`);
+            ex = ex.replace(/(\d|\))(π|e|\(|sin|cos|tan|asin|acos|atan|log|ln|√)/g, '$1*$2')
+              .replace(/π/g, `(${Math.PI})`).replace(/\be\b/g, `(${Math.E})`)
+              .replace(/(\d+(?:\.\d+)?)!/g, 'fact($1)').replace(/√\(/g, 'Math.sqrt(')
+              .replace(/√(\d+(?:\.\d+)?)/g, 'Math.sqrt($1)').replace(/log\(/g, 'Math.log10(')
+              .replace(/ln\(/g, 'Math.log(').replace(/\^/g, '**').replace(/%/g, '/100');
+            const SIN = (v) => Math.sin(deg && xVal === null ? (v * Math.PI) / 180 : v);
+            const COS = (v) => Math.cos(deg && xVal === null ? (v * Math.PI) / 180 : v);
+            const TAN = (v) => Math.tan(deg && xVal === null ? (v * Math.PI) / 180 : v);
+            const ASIN = (v) => (deg && xVal === null ? (Math.asin(v) * 180) / Math.PI : Math.asin(v));
+            const ACOS = (v) => (deg && xVal === null ? (Math.acos(v) * 180) / Math.PI : Math.acos(v));
+            const ATAN = (v) => (deg && xVal === null ? (Math.atan(v) * 180) / Math.PI : Math.atan(v));
+            ex = ex.replace(/\basin\(/g, 'ASIN(').replace(/\bacos\(/g, 'ACOS(').replace(/\batan\(/g, 'ATAN(')
+              .replace(/\bsin\(/g, 'SIN(').replace(/\bcos\(/g, 'COS(').replace(/\btan\(/g, 'TAN(');
+            const chk = ex.replace(/Math\.(sqrt|log10|log)|ASIN|ACOS|ATAN|SIN|COS|TAN|fact/g, '');
+            if (!/^[0-9+\-*/().,E\-]+$/i.test(chk)) throw new Error('Invalid');
             // eslint-disable-next-line no-new-func
-            const res = Function('SIN','COS','TAN','ASIN','ACOS','ATAN','fact', `return (${ex});`)(SIN, COS, TAN, ASIN, ACOS, ATAN, fact);
-            if (!Number.isFinite(res)) throw new Error('Math error');
-            return String(Math.round(res * 1e10) / 1e10);
+            return Function('SIN','COS','TAN','ASIN','ACOS','ATAN','fact', `return (${ex});`)(SIN, COS, TAN, ASIN, ACOS, ATAN, fact);
           };
-
+          const showResult = (val) => {
+            lastVal = val; lastAns = val;
+            resDecEl.textContent = String(Math.round(val * 1e10) / 1e10);
+            const fr = toFraction(val);
+            if (showAsFraction && fr && fr.d > 1) {
+              const absN = Math.abs(fr.n);
+              resFracEl.innerHTML = absN > fr.d
+                ? `<span class="text-xs opacity-75">كسر:</span> ${fr.n < 0 ? '-' : ''}${renderStackedFracHtml(absN, fr.d)} <span class="text-[10px] opacity-70">= ${fr.n < 0 ? '-' : ''}${Math.floor(absN / fr.d)}${renderStackedFracHtml(absN % fr.d, fr.d)}</span>`
+                : `<span class="text-xs opacity-75">كسر:</span> ${renderStackedFracHtml(fr.n, fr.d)}`;
+            } else resFracEl.innerHTML = '';
+          };
           const press = (k) => {
-            if (k === 'C') { inp.value = '0'; return; }
-            if (k === '⌫') { inp.value = inp.value.length > 1 ? inp.value.slice(0, -1) : '0'; return; }
+            if (k === 'AC') { expr = ''; inp.value = ''; lastVal = null; resDecEl.textContent = '0'; resFracEl.innerHTML = ''; renderExprPretty(); return; }
+            if (k === 'DEL') { expr = expr.slice(0, -1); inp.value = expr; renderExprPretty(); return; }
             if (k === '=') {
-              try {
-                const out = safeEval(inp.value);
-                hist.textContent = inp.value + ' =';
-                inp.value = out;
-              } catch {
-                inp.value = 'خطأ';
-              }
+              try { const v = safeEval(inp.value || expr); if (!Number.isFinite(v)) throw 0; expr = inp.value || expr; renderExprPretty(); showResult(v); }
+              catch { resDecEl.textContent = 'Math ERROR'; resFracEl.innerHTML = ''; }
               return;
             }
-            const add = ['sin','cos','tan','asin','acos','atan','log','ln','√'].includes(k) ? k + '(' : k;
-            inp.value = (inp.value === '0' || inp.value === 'خطأ') ? add : inp.value + add;
+            expr += ['sin','cos','tan','asin','acos','atan','log','ln'].includes(k) ? k + '(' : k;
+            inp.value = expr; renderExprPretty();
           };
-
-          modeBtn.onclick = () => { deg = !deg; modeBtn.textContent = deg ? 'DEG' : 'RAD'; };
-          grid.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => press(b.dataset.k); });
+          grid.innerHTML = ['sin','cos','tan','DEL','AC','asin','acos','atan','^','(','log','ln','π','e',')','7','8','9','*','/','4','5','6','+','-','1','2','3','%','!','0','.','Ans','='].map((k) => {
+            let cls = 'rounded-lg py-2.5 transition ';
+            if (k === '=') cls += 'col-span-2 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-sm';
+            else if (k === 'AC' || k === 'DEL') cls += 'bg-rose-600/35 hover:bg-rose-600/55 border border-rose-400/35 text-rose-100';
+            else if (/^[0-9.]$/.test(k)) cls += 'bg-zinc-700/80 hover:bg-zinc-600 text-white text-sm';
+            else cls += 'bg-zinc-800/90 hover:bg-zinc-700 text-zinc-100';
+            return `<button type="button" data-k="${k}" class="${cls}">${k}</button>`;
+          }).join('');
+          body.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => press(b.dataset.k); });
+          inp.addEventListener('input', () => { expr = inp.value; renderExprPretty(); });
           inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); press('='); } });
+          modeBtn.onclick = () => { deg = !deg; modeBtn.textContent = deg ? 'DEG' : 'RAD'; degBadge.textContent = deg ? 'D' : 'R'; if (lastVal !== null) press('='); };
+          body.querySelector('#c570-btn-sd').onclick = () => { showAsFraction = !showAsFraction; if (lastVal !== null) showResult(lastVal); };
+          body.querySelector('#c570-btn-frac').onclick = () => { fracBuilder.classList.remove('hidden'); fracBuilder.classList.add('flex'); numIn.value = ''; denIn.value = ''; setTimeout(() => numIn.focus(), 30); };
+          body.querySelector('#c570-frac-cancel').onclick = () => { fracBuilder.classList.add('hidden'); fracBuilder.classList.remove('flex'); };
+          const insertFrac = () => { const n = numIn.value.trim(), d = denIn.value.trim(); if (!n || !d) return; expr += `(${n}/${d})`; inp.value = expr; fracBuilder.classList.add('hidden'); fracBuilder.classList.remove('flex'); renderExprPretty(); };
+          body.querySelector('#c570-frac-ok').onclick = insertFrac;
+          numIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); denIn.focus(); } });
+          denIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); insertFrac(); } else if (e.key === 'ArrowUp') { e.preventDefault(); numIn.focus(); } });
+          renderExprPretty();
+
+          // --- TAB 2: GRAPHING PLOTTER ---
+          let grScale = 36;
+          const grCv = body.querySelector('#gr-cv');
+          const grIn = body.querySelector('#gr-fn');
+          const drawGraph = () => {
+            const ctx = grCv.getContext('2d'), w = grCv.width, h = grCv.height, cx = w / 2, cy = h / 2;
+            ctx.fillStyle = '#05080f'; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+            for (let gx = cx % grScale; gx < w; gx += grScale) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+            for (let gy = cy % grScale; gy < h; gy += grScale) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+            const fnStr = grIn.value.trim() || 'sin(x)';
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.beginPath();
+            let started = false;
+            for (let px = 0; px < w; px++) {
+              const x = (px - cx) / grScale;
+              let y;
+              try { y = safeEval(fnStr, x); } catch { y = NaN; }
+              if (!Number.isFinite(y) || Math.abs(y) > 500) { started = false; continue; }
+              const py = cy - y * grScale;
+              if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          };
+          body.querySelector('#gr-draw').onclick = drawGraph;
+          body.querySelectorAll('[data-gr]').forEach((b) => { b.onclick = () => { grIn.value = b.dataset.gr; drawGraph(); }; });
+          body.querySelector('#gr-zin').onclick = () => { grScale = Math.min(120, grScale + 12); drawGraph(); };
+          body.querySelector('#gr-zout').onclick = () => { grScale = Math.max(12, grScale - 12); drawGraph(); };
+
+          // --- TAB 3: CIRCLES & PIE CHARTS ---
+          const ciCv = body.querySelector('#ci-cv');
+          const ciInfo = body.querySelector('#ci-info');
+          const drawCircle = () => {
+            const r = Math.max(0.5, Number(body.querySelector('#ci-r').value) || 5);
+            const ctx = ciCv.getContext('2d'), w = ciCv.width, h = ciCv.height, cx = w / 2, cy = h / 2;
+            const radPx = Math.min(w, h) * 0.36;
+            ctx.fillStyle = '#05080f'; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+            ctx.strokeStyle = '#34d399'; ctx.fillStyle = 'rgba(52,211,153,0.15)'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(cx, cy, radPx, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + radPx, cy); ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 13px monospace'; ctx.fillText(`r = ${r}`, cx + radPx / 2 - 14, cy - 8);
+            ciInfo.textContent = `المساحة = πr² = ${(Math.PI * r * r).toFixed(2)}  |  المحيط = 2πr = ${(2 * Math.PI * r).toFixed(2)}`;
+          };
+          const drawPie = () => {
+            const vals = (body.querySelector('#ci-pie-vals').value || '40,25,20,15').split(',').map(x => Math.max(0, Number(x.trim()) || 0)).filter(x => x > 0);
+            const total = vals.reduce((a, b) => a + b, 0) || 1;
+            const cols = ['#38bdf8', '#10b981', '#f59e0b', '#f43f5e', '#a855f7', '#22d3ee', '#fb7185'];
+            const ctx = ciCv.getContext('2d'), w = ciCv.width, h = ciCv.height, cx = w / 2, cy = h / 2, rad = Math.min(w, h) * 0.38;
+            ctx.fillStyle = '#05080f'; ctx.fillRect(0, 0, w, h);
+            let ang = -Math.PI / 2;
+            vals.forEach((v, i) => {
+              const slice = (v / total) * Math.PI * 2;
+              ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, rad, ang, ang + slice); ctx.closePath();
+              ctx.fillStyle = cols[i % cols.length]; ctx.fill(); ctx.strokeStyle = '#05080f'; ctx.lineWidth = 2; ctx.stroke();
+              const mid = ang + slice / 2;
+              ctx.fillStyle = '#030712'; ctx.font = 'bold 11px monospace';
+              ctx.fillText(`${Math.round((v / total) * 100)}%`, cx + Math.cos(mid) * (rad * 0.62) - 10, cy + Math.sin(mid) * (rad * 0.62) + 4);
+              ang += slice;
+            });
+            ciInfo.textContent = `المجموع = ${total}  |  عدد القطاعات = ${vals.length}`;
+          };
+          body.querySelector('#ci-mode-circle').onclick = () => {
+            body.querySelector('#ci-box-circle').classList.remove('hidden'); body.querySelector('#ci-box-pie').classList.add('hidden'); drawCircle();
+          };
+          body.querySelector('#ci-mode-pie').onclick = () => {
+            body.querySelector('#ci-box-pie').classList.remove('hidden'); body.querySelector('#ci-box-circle').classList.add('hidden'); drawPie();
+          };
+          body.querySelector('#ci-draw-circle').onclick = drawCircle;
+          body.querySelector('#ci-draw-pie').onclick = drawPie;
+
+          // --- TAB 4: EQUATIONS & TRIG SOLVER ---
+          body.querySelector('#sq-solve').onclick = () => {
+            const a = Number(body.querySelector('#sq-a').value), b = Number(body.querySelector('#sq-b').value), c = Number(body.querySelector('#sq-c').value);
+            const out = body.querySelector('#sq-out');
+            if (!a) { out.textContent = b ? `خطية: x = ${(-c / b).toFixed(4)}` : 'أدخل قيمة صالحة لـ a'; return; }
+            const d = b * b - 4 * a * c;
+            if (d > 0) out.textContent = `Δ = ${d.toFixed(3)} > 0
+x₁ = ${((-b + Math.sqrt(d)) / (2 * a)).toFixed(4)}
+x₂ = ${((-b - Math.sqrt(d)) / (2 * a)).toFixed(4)}`;
+            else if (d === 0) out.textContent = `Δ = 0 (جذر مزدوج)
+x = ${(-b / (2 * a)).toFixed(4)}`;
+            else out.textContent = `Δ = ${d.toFixed(3)} < 0 (جذور تخيلية)
+x₁ = ${(-b / (2 * a)).toFixed(3)} + ${(Math.sqrt(-d) / (2 * a)).toFixed(3)}i
+x₂ = ${(-b / (2 * a)).toFixed(3)} - ${(Math.sqrt(-d) / (2 * a)).toFixed(3)}i`;
+          };
+          body.querySelector('#tg-solve').onclick = () => {
+            const a = Number(body.querySelector('#tg-ang').value) || 0, rad = (a * Math.PI) / 180;
+            body.querySelector('#tg-out').textContent = `جا sin(${a}°) = ${Math.sin(rad).toFixed(5)}
+جتا cos(${a}°) = ${Math.cos(rad).toFixed(5)}
+ظا tan(${a}°) = ${Math.abs(Math.cos(rad)) < 1e-10 ? 'غير معرّف (∞)' : Math.tan(rad).toFixed(5)}`;
+          };
         });
       }
 
@@ -3299,6 +3658,52 @@
               ]
             },
             {
+              id: 'html_css_full',
+              title: 'كتاب HTML5 & CSS3 الكامل',
+              meta: 'تطوير الواجهات المتجاوبة • أوفلاين',
+              chapters: [
+                { name: '1. هيكلة HTML5 الدلالية', text: 'استخدم الوسوم الدلالية لتحسين التنظيم وSEO:\n<header>, <nav>, <main>, <section>, <article>, <aside>, <footer>.\n\n• النماذج الحديثة:\n<input type="email" required placeholder="بريدك">\n<input type="date"> / <input type="range" min="0" max="100">\n\n• الوسائط:\n<video controls playsinline preload="metadata" src="clip.mp4"></video>' },
+                { name: '2. Flexbox و CSS Grid', text: '• Flexbox (صف أو عمود واحد):\n.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }\n\n• CSS Grid (شبكة ثنائية الأبعاد):\n.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }\n\n• متغيرات CSS (Dark Mode):\n:root { --bg: #030407; --accent: #38bdf8; }' },
+                { name: '3. الحركات والاستجابة للموبايل', text: '@media (max-width: 768px) {\n  .sidebar { position: fixed; inset: 0 0 0 auto; }\n}\n\n@keyframes fadeUp {\n  from { opacity: 0; transform: translateY(10px); }\n  to { opacity: 1; transform: translateY(0); }\n}' }
+              ]
+            },
+            {
+              id: 'cpp_java_pro',
+              title: 'موسوعة C++ & Java للمبرمجين',
+              meta: 'أساسيات الأداء العالي وOOP • أوفلاين',
+              chapters: [
+                { name: '1. أساسيات C++ والمؤشرات', text: '#include <iostream>\n#include <vector>\nusing namespace std;\nint main() {\n  vector<int> nums = {10, 20, 30};\n  int x = 5;\n  int* ptr = &x; // مؤشر لعنوان x\n  cout << *ptr << endl;\n  return 0;\n}\n\nنصيحة: استخدم std::vector و smart pointers (unique_ptr) لتجنب تسرب الذاكرة.' },
+                { name: '2. البرمجة الكائنية OOP في Java', text: 'public class Car {\n  private String brand;\n  public Car(String brand) { this.brand = brand; }\n  public void drive() { System.out.println(brand + " is running"); }\n}\n\nالأركان الأربعة لـ OOP:\n1) التغليف (Encapsulation)\n2) الوراثة (Inheritance)\n3) تعدد الأشكال (Polymorphism)\n4) التجريد (Abstraction)' }
+              ]
+            },
+            {
+              id: 'sql_db_book',
+              title: 'دليل SQL وقواعد البيانات',
+              meta: 'استعلامات احترافية وتصميم جداول • أوفلاين',
+              chapters: [
+                { name: '1. الاستعلامات الأساسية', text: 'SELECT name, age FROM users\nWHERE age >= 18\nORDER BY age DESC\nLIMIT 10;\n\nINSERT INTO users (name, age) VALUES (\'Ali\', 21);\nUPDATE users SET age = 22 WHERE name = \'Ali\';\nDELETE FROM users WHERE id = 5;' },
+                { name: '2. الربط بين الجداول JOIN', text: 'SELECT u.name, o.total\nFROM users u\nINNER JOIN orders o ON u.id = o.user_id\nWHERE o.status = \'paid\';\n\nاستخدم INDEX على الأعمدة التي تبحث بها كثيراً لتسريع الاستعلامات 100 مرة.' }
+              ]
+            },
+            {
+              id: 'git_linux_book',
+              title: 'مرجع Git & Linux Terminal العملي',
+              meta: 'أهم الأوامر اليومية للمطورين • أوفلاين',
+              chapters: [
+                { name: '1. أوامر Git الأساسية', text: 'git init                  # بدء مستودع جديد\ngit status                # عرض حالة الملفات\ngit add .                 # تجهيز كل التعديلات\ngit commit -m "message"   # حفظ نقطة رجوع\ngit branch -M main        # تسمية الفرع\ngit push -u origin main   # الرفع على GitHub\ngit pull                  # سحب آخر التحديثات' },
+                { name: '2. أوامر Linux / Bash', text: 'ls -la        # عرض كل الملفات\ncd folder/    # دخول مجلد\nmkdir test    # إنشاء مجلد\nrm -rf temp   # حذف مجلد\ncat file.txt  # قراءة ملف\ngrep "word" * # بحث داخل الملفات\nchmod +x run.sh # إعطاء صلاحية تشغيل' }
+              ]
+            },
+            {
+              id: 'cyber_net_book',
+              title: 'أساسيات الأمن السيبراني والشبكات',
+              meta: 'حماية التطبيقات وبروتوكولات الويب • أوفلاين',
+              chapters: [
+                { name: '1. كيف يعمل الإنترنت', text: 'DNS يحوّل اسم الموقع (google.com) إلى عنوان IP.\nHTTPS = HTTP + تشفير TLS لحماية البيانات بين المتصفح والسيرفر.\nHeaders مهمة للأمان:\n- X-Frame-Options (يمنع تضمين الموقع في iframe)\n- Content-Security-Policy (CSP)\n- Strict-Transport-Security (HSTS)' },
+                { name: '2. أشهر ثغرات الويب (OWASP)', text: '1) XSS (حقن جافاسكريبت) — الحل: escape لكل مدخلات المستخدم.\n2) SQL Injection — الحل: استخدام Prepared Statements.\n3) CSRF — الحل: CSRF tokens + SameSite cookies.\n4) كشف المفاتيح السرية — لا تضع أي API Secret Key داخل ملف HTML عام!' }
+              ]
+            },
+            {
               id: 'prod_guide',
               title: 'فن الإنتاجية وتنظيم الوقت',
               meta: 'أساليب عملية للتركيز والإنجاز',
@@ -3327,7 +3732,7 @@
             if (!text) return;
             trSt.textContent = 'جاري الترجمة...';
             const lower = text.toLowerCase();
-            if (OS.dictCustom?.[lower]) {
+            if (OS.dictCustom && OS.dictCustom[lower]) {
               trOut.textContent = OS.dictCustom[lower];
               trSt.textContent = 'من قاموسك الخاص ✓';
               return;
@@ -3337,21 +3742,61 @@
               trSt.textContent = 'من القاموس المدمج (أوفلاين) ✓';
               return;
             }
+            const sl = trSrc.value, tl = trDst.value;
+            const fetchWithTimeout = (url, ms = 7000) => {
+              const ctrl = new AbortController();
+              const t = setTimeout(() => ctrl.abort(), ms);
+              return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(t));
+            };
+            // Provider 1: Google Translate (gtx) — fast, accurate, supports Arabic & all languages
             try {
-              const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${trSrc.value}|${trDst.value}`);
+              const r = await fetchWithTimeout(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(text)}`);
               if (r.ok) {
                 const j = await r.json();
-                const out = j?.responseData?.translatedText;
-                if (out) {
-                  trOut.textContent = out;
-                  trSt.textContent = 'ترجمة مباشرة ✓';
+                const out = Array.isArray(j?.[0]) ? j[0].map((seg) => seg[0] || '').join('') : '';
+                if (out && out.trim()) {
+                  trOut.textContent = out.trim();
+                  trSt.textContent = 'Google Translate ✓';
                   return;
                 }
               }
             } catch {}
-            trOut.textContent = 'تعذر الاتصال بخدمة الترجمة الآن — جرّب كلمة من القاموس أو أضفها لقاموسك الخاص.';
-            trSt.textContent = 'أوفلاين';
+            // Provider 2: MyMemory API
+            try {
+              const r = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(sl)}|${encodeURIComponent(tl)}`);
+              if (r.ok) {
+                const j = await r.json();
+                const out = j?.responseData?.translatedText;
+                if (out && !/MYMEMORY WARNING/i.test(out)) {
+                  trOut.textContent = out;
+                  trSt.textContent = 'MyMemory ✓';
+                  return;
+                }
+              }
+            } catch {}
+            // Provider 3: Lingva public API
+            try {
+              const r = await fetchWithTimeout(`https://lingva.ml/api/v1/${encodeURIComponent(sl)}/${encodeURIComponent(tl)}/${encodeURIComponent(text)}`);
+              if (r.ok) {
+                const j = await r.json();
+                if (j?.translation) {
+                  trOut.textContent = j.translation;
+                  trSt.textContent = 'Lingva ✓';
+                  return;
+                }
+              }
+            } catch {}
+            if (!navigator.onLine) {
+              trOut.textContent = 'لا يوجد اتصال بالإنترنت حالياً — جرّب كلمة من القاموس المدمج أو أضفها لقاموسك الخاص.';
+              trSt.textContent = 'غير متصل بالإنترنت';
+            } else {
+              trOut.textContent = 'تعذر الوصول لمزودي الترجمة لحظياً (قد يكون هناك حظر CORS/شبكة) — حاول مرة أخرى أو استخدم زر Google.';
+              trSt.textContent = 'فشل الاتصال بالمزود';
+            }
           };
+          trIn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doTranslate(); }
+          });
           body.querySelector('#tr-go').onclick = doTranslate;
           body.querySelector('#tr-swap').onclick = () => {
             const t = trSrc.value; trSrc.value = trDst.value; trDst.value = t;
@@ -3706,7 +4151,7 @@
 
       else if (name === 'dark_ai_v58' || name === 'abyss_void' || name === 'emulator_hub' || name === 'android_launcher') {
         const META = {
-          dark_ai_v58: { title: 'Dark AI v58 (النسخة الكاملة الجاهزة)', url: './dark_ai.html', w: 980, h: 660, color: 'text-emerald-300' },
+          dark_ai_v58: { title: 'Dark AI v59 (متصل بالنظام + مشاعر + وعي بالسياق)', url: './dark_ai.html', w: 980, h: 660, color: 'text-emerald-300' },
           abyss_void: { title: 'ABYSS VOID — Suite', url: './abyss_void.html', w: 960, h: 650, color: 'text-violet-300' },
           emulator_hub: { title: 'مركز المحاكيات — Emulator Hub', url: './emulator_hub.html', w: 960, h: 650, color: 'text-sky-300' },
           android_launcher: { title: 'Android Launcher', url: './android_launcher.html', w: 900, h: 620, color: 'text-purple-300' }
@@ -3719,7 +4164,7 @@
               <a href="${META.url}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-sky-600/35 hover:bg-sky-600/55 text-sky-100 font-bold" title="فتح في تبويب كامل">↗ فتح مستقل</a>
             </div>
             <div class="flex-1 relative min-h-0 bg-black">
-              <iframe src="${META.url}" class="w-full h-full border-0 bg-black" allow="fullscreen; gamepad; autoplay; camera; microphone; clipboard-read; clipboard-write; display-capture"></iframe>
+              <iframe src="${META.url}" class="w-full h-full border-0 bg-black" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-read; clipboard-write; microphone; camera; gamepad; display-capture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
             </div>
           </div>`, (body) => {
           const fr = body.querySelector('iframe');
@@ -4433,14 +4878,17 @@
               <button type="button" id="ms-next" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white">⏭</button>
               <button type="button" id="ms-shuf" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 font-semibold">🔀 عشوائي: إيقاف</button>
               <button type="button" id="ms-synth" class="px-3 py-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/30 text-cyan-200 font-semibold">🎹 عزف هادئ</button>
-              <select id="ms-min-dur" class="bg-black/60 border border-white/15 rounded-full px-2.5 py-1.5 text-[10.5px] text-amber-200 font-bold" title="فلتر أقل مدة للأغنية">
+              <select id="ms-min-dur" class="bg-black/60 border border-white/15 rounded-full px-2 py-1 text-[10px] text-amber-200 font-bold" title="فلتر أقل مدة">
                 <option value="0">كل المدد</option>
-                <option value="30">أقل مدة: 30 ثانية</option>
-                <option value="60">أقل مدة: 1 دقيقة</option>
-                <option value="120">أقل مدة: 2 دقيقة</option>
-                <option value="180">أقل مدة: 3 دقائق</option>
-                <option value="300">أقل مدة: 5 دقائق</option>
+                <option value="30">≥ 30ث</option>
+                <option value="60">≥ 1د</option>
+                <option value="120">≥ 2د</option>
+                <option value="180">≥ 3د</option>
+                <option value="300">≥ 5د</option>
               </select>
+              <input id="ms-manual-min" type="number" min="0" placeholder="من (ث)" class="w-16 bg-black/60 border border-white/15 rounded-full px-2 py-1 text-[10px] text-white mono text-center" title="أقل مدة بالثانية (يدوي)" />
+              <input id="ms-manual-max" type="number" min="0" placeholder="إلى (ث)" class="w-16 bg-black/60 border border-white/15 rounded-full px-2 py-1 text-[10px] text-white mono text-center" title="أقصى مدة بالثانية (يدوي)" />
+              <button type="button" id="ms-show-hidden" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[10px] text-zinc-200 font-semibold">إظهار المخفية</button>
               <span id="ms-count" class="text-[10px] mono text-zinc-400">0 أغنية</span>
             </div>
             <div id="ms-list" class="flex-1 overflow-y-auto space-y-1.5 bg-black/40 border border-white/10 rounded-xl p-2"></div>
@@ -4478,27 +4926,77 @@
             if (synthCtx) { synthCtx.close().catch(() => {}); synthCtx = null; }
           };
 
-          let shuffleOn = false, minDur = 0;
-          const visibleTracks = () => tracks.map((tr, i) => ({ tr, i })).filter(({ tr }) => !minDur || (tr.dur || 0) >= minDur);
+          let shuffleOn = false, minDur = 0, maxDur = 0, showHidden = false;
+          const hiddenSet = new Set(OS.hiddenSongs || []);
+          const visibleTracks = () => tracks.map((tr, i) => ({ tr, i })).filter(({ tr }) => {
+            const isHid = hiddenSet.has(tr.name);
+            if (isHid && !showHidden) return false;
+            if (minDur > 0 && (tr.dur || 0) < minDur) return false;
+            if (maxDur > 0 && (tr.dur || 0) > maxDur) return false;
+            return true;
+          });
           const shufBtn = body.querySelector('#ms-shuf');
           const durSel = body.querySelector('#ms-min-dur');
+          const manMin = body.querySelector('#ms-manual-min');
+          const manMax = body.querySelector('#ms-manual-max');
+          const hidBtn = body.querySelector('#ms-show-hidden');
           const cntEl = body.querySelector('#ms-count');
           if (shufBtn) shufBtn.onclick = () => {
             shuffleOn = !shuffleOn;
             shufBtn.textContent = shuffleOn ? '🔀 عشوائي: شغّال' : '🔀 عشوائي: إيقاف';
             shufBtn.className = shuffleOn ? 'px-3 py-1.5 rounded-full bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 font-bold' : 'px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 font-semibold';
           };
-          if (durSel) durSel.onchange = () => { minDur = Number(durSel.value) || 0; renderList(); };
+          if (durSel) durSel.onchange = () => { minDur = Number(durSel.value) || 0; if (manMin) manMin.value = minDur || ''; renderList(); };
+          if (manMin) manMin.oninput = () => { minDur = Math.max(0, Number(manMin.value) || 0); renderList(); };
+          if (manMax) manMax.oninput = () => { maxDur = Math.max(0, Number(manMax.value) || 0); renderList(); };
+          if (hidBtn) hidBtn.onclick = () => {
+            showHidden = !showHidden;
+            hidBtn.textContent = showHidden ? 'إخفاء المخفية' : `إظهار المخفية (${hiddenSet.size})`;
+            renderList();
+          };
+
+          const askHideTrack = async (track) => {
+            const isHid = hiddenSet.has(track.name);
+            const ok = await openModal({
+              title: isHid ? 'إظهار الأغنية' : 'إخفاء الأغنية',
+              msg: isHid ? `هل تريد إظهار "${track.name}" في القائمة مرة أخرى؟` : `هل تريد إخفاء "${track.name}" من قائمة الأغاني؟`,
+              okText: isHid ? 'إظهار' : 'إخفاء',
+              cancelText: 'إلغاء'
+            });
+            if (!ok) return;
+            if (isHid) hiddenSet.delete(track.name); else hiddenSet.add(track.name);
+            OS.hiddenSongs = Array.from(hiddenSet);
+            saveState();
+            if (hidBtn) hidBtn.textContent = showHidden ? 'إخفاء المخفية' : `إظهار المخفية (${hiddenSet.size})`;
+            renderList();
+            toast(isHid ? 'تم إظهار الأغنية.' : 'تم إخفاء الأغنية (يمكنك استرجاعها من زر إظهار المخفية).');
+          };
 
           const renderList = () => {
             const vis = visibleTracks();
             if (cntEl) cntEl.textContent = `${vis.length} / ${tracks.length} أغنية`;
-            body.querySelector('#ms-list').innerHTML = vis.slice(0, 400).map(({ tr, i }) => `
-              <button type="button" data-ti="${i}" class="w-full text-right px-3 py-2 rounded-xl flex items-center justify-between gap-2 ${i === curIdx ? 'bg-fuchsia-600/30 border border-fuchsia-400/40 text-white' : 'bg-white/[0.03] hover:bg-white/[0.08] text-zinc-300'}">
-                <span class="truncate font-semibold">♪ ${esc(tr.name)}</span>
+            if (hidBtn && !showHidden) hidBtn.textContent = `إظهار المخفية (${hiddenSet.size})`;
+            body.querySelector('#ms-list').innerHTML = vis.slice(0, 400).map(({ tr, i }) => {
+              const isHid = hiddenSet.has(tr.name);
+              return `<button type="button" data-ti="${i}" class="w-full text-right px-3 py-2 rounded-xl flex items-center justify-between gap-2 select-none ${isHid ? 'opacity-50 ' : ''}${i === curIdx ? 'bg-fuchsia-600/30 border border-fuchsia-400/40 text-white' : 'bg-white/[0.03] hover:bg-white/[0.08] text-zinc-300'}">
+                <span class="truncate font-semibold">${isHid ? '🙈 ' : '♪ '}${esc(tr.name)}</span>
                 <span class="mono text-[10px] text-zinc-400 shrink-0">${tr.dur ? fmt(tr.dur) + ' • ' : ''}${i === curIdx ? 'الآن' : 'تشغيل'}</span>
-              </button>`).join('') || '<div class="text-center text-zinc-500 py-6">لا توجد أغاني تطابق الفلتر — اضغط "إضافة أغاني" أو قلل أقل مدة.</div>';
-            body.querySelectorAll('[data-ti]').forEach((b) => { b.onclick = () => playTrack(Number(b.dataset.ti)); });
+              </button>`;
+            }).join('') || '<div class="text-center text-zinc-500 py-6">لا توجد أغاني تطابق الفلتر — اضغط "إضافة أغاني" أو عدّل المدة.</div>';
+            body.querySelectorAll('[data-ti]').forEach((b) => {
+              const idx = Number(b.dataset.ti);
+              let pressTimer = null, longPressed = false;
+              b.addEventListener('pointerdown', () => {
+                longPressed = false;
+                pressTimer = setTimeout(() => { longPressed = true; askHideTrack(tracks[idx]); }, 550);
+              });
+              const clr = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+              b.addEventListener('pointerup', clr);
+              b.addEventListener('pointerleave', clr);
+              b.addEventListener('pointercancel', clr);
+              b.addEventListener('contextmenu', (e) => { e.preventDefault(); clr(); askHideTrack(tracks[idx]); });
+              b.onclick = () => { if (!longPressed) playTrack(idx); };
+            });
           };
 
           const playTrack = (i) => {
@@ -4638,6 +5136,268 @@
       }
 
       // -----------------------------------------------------------------------
+      // P0. UNIT CONVERTER (100% Offline)
+      // -----------------------------------------------------------------------
+      else if (name === 'converter') {
+        createWindow('converter', 'محوّل الوحدات الشامل', 420, 400, `
+          <div class="p-4 space-y-3 text-xs">
+            <select id="cv-cat" class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-white font-bold">
+              <option value="len">الطول (م، كم، سم، ميل، قدم، بوصة)</option>
+              <option value="wt">الوزن (كجم، جم، رطل، أونصة، طن)</option>
+              <option value="temp">الحرارة (°C، °F، K)</option>
+              <option value="data">البيانات (B، KB، MB، GB، TB)</option>
+              <option value="spd">السرعة (كم/س، م/ث، ميل/س)</option>
+            </select>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="cv-from" class="bg-black/60 border border-white/15 rounded-xl px-2.5 py-2 text-white"></select>
+              <select id="cv-to" class="bg-black/60 border border-white/15 rounded-xl px-2.5 py-2 text-white"></select>
+            </div>
+            <input id="cv-val" type="number" value="1" class="w-full bg-black/70 border border-sky-400/40 rounded-xl px-3 py-2.5 text-lg mono text-center font-bold text-white outline-none" />
+            <div id="cv-out" class="p-4 rounded-2xl bg-sky-500/10 border border-sky-400/30 text-center mono text-xl font-extrabold text-sky-200">—</div>
+          </div>`, (body) => {
+          const UNITS = {
+            len: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mile: 1609.344, ft: 0.3048, inch: 0.0254 },
+            wt: { kg: 1, g: 0.001, mg: 0.000001, lb: 0.453592, oz: 0.0283495, ton: 1000 },
+            data: { B: 1, KB: 1024, MB: 1048576, GB: 1073741824, TB: 1099511627776 },
+            spd: { 'km/h': 1, 'm/s': 3.6, 'mph': 1.609344 },
+            temp: { C: 'C', F: 'F', K: 'K' }
+          };
+          const cat = body.querySelector('#cv-cat'), fSel = body.querySelector('#cv-from'), tSel = body.querySelector('#cv-to'), valIn = body.querySelector('#cv-val'), out = body.querySelector('#cv-out');
+          const fill = () => {
+            const keys = Object.keys(UNITS[cat.value]);
+            fSel.innerHTML = keys.map(k => `<option value="${k}">${k}</option>`).join('');
+            tSel.innerHTML = keys.map((k, i) => `<option value="${k}" ${i === 1 ? 'selected' : ''}>${k}</option>`).join('');
+            calc();
+          };
+          const calc = () => {
+            const v = Number(valIn.value) || 0, c = cat.value, f = fSel.value, t = tSel.value;
+            let res = v;
+            if (c === 'temp') {
+              let cel = f === 'C' ? v : (f === 'F' ? (v - 32) * 5 / 9 : v - 273.15);
+              res = t === 'C' ? cel : (t === 'F' ? cel * 9 / 5 + 32 : cel + 273.15);
+            } else {
+              res = (v * UNITS[c][f]) / UNITS[c][t];
+            }
+            out.textContent = `${Number(res.toPrecision(8))} ${t}`;
+          };
+          cat.onchange = fill; fSel.onchange = calc; tSel.onchange = calc; valIn.oninput = calc;
+          fill();
+        });
+      }
+
+      // P1. QR CODE & STRONG PASSWORD GENERATOR
+      // -----------------------------------------------------------------------
+      else if (name === 'qr') {
+        createWindow('qr', 'صانع QR وكلمات سر قوية', 430, 500, `
+          <div class="p-4 space-y-4 text-xs">
+            <div class="space-y-2 p-3 rounded-2xl bg-white/[0.04] border border-white/10">
+              <div class="font-bold text-indigo-300">إنشاء QR Code</div>
+              <input id="qr-txt" type="text" placeholder="اكتب رابط أو نص..." value="https://github.com" class="w-full bg-black/70 border border-white/15 rounded-xl px-3 py-2 text-white mono outline-none" />
+              <button type="button" id="qr-gen" class="w-full py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold">توليد QR</button>
+              <div id="qr-box" class="flex justify-center p-2 bg-white rounded-xl min-h-[160px] items-center"><span class="text-zinc-500">اضغط توليد</span></div>
+            </div>
+            <div class="space-y-2 p-3 rounded-2xl bg-white/[0.04] border border-white/10">
+              <div class="font-bold text-emerald-300">مولّد كلمات سر مشفّرة</div>
+              <div class="flex items-center gap-2"><span class="text-zinc-300">الطول:</span><input id="pw-len" type="range" min="8" max="32" value="16" class="flex-1 accent-emerald-400" /><span id="pw-len-v" class="mono font-bold text-white">16</span></div>
+              <div id="pw-out" dir="ltr" class="p-2.5 rounded-xl bg-black/70 border border-emerald-400/30 mono text-sm text-emerald-200 text-center break-all select-all"></div>
+              <div class="flex gap-1.5">
+                <button type="button" id="pw-gen" class="flex-1 py-2 rounded-xl bg-emerald-500 text-zinc-950 font-bold">توليد جديد</button>
+                <button type="button" id="pw-cp" class="px-4 py-2 rounded-xl bg-white/10 text-white font-bold">نسخ</button>
+              </div>
+            </div>
+          </div>`, (body) => {
+          const qrBox = body.querySelector('#qr-box'), qrTxt = body.querySelector('#qr-txt');
+          const drawQr = () => {
+            const val = qrTxt.value.trim(); if (!val) return;
+            qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(val)}" alt="QR" class="w-40 h-40 rounded" onerror="this.parentElement.innerHTML='<span class=\'text-rose-500 text-xs\'>توليد QR يحتاج اتصال بالإنترنت</span>'" />`;
+          };
+          body.querySelector('#qr-gen').onclick = drawQr; drawQr();
+          const lenIn = body.querySelector('#pw-len'), lenV = body.querySelector('#pw-len-v'), pwOut = body.querySelector('#pw-out');
+          const genPw = () => {
+            const n = Number(lenIn.value) || 16; lenV.textContent = n;
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*_-+=';
+            const arr = new Uint32Array(n); crypto.getRandomValues(arr);
+            pwOut.textContent = Array.from(arr, x => chars[x % chars.length]).join('');
+          };
+          lenIn.oninput = genPw; body.querySelector('#pw-gen').onclick = genPw; body.querySelector('#pw-cp').onclick = () => copyText(pwOut.textContent);
+          genPw();
+        });
+      }
+
+      // P2. POMODORO FOCUS TIMER
+      // -----------------------------------------------------------------------
+      else if (name === 'timer') {
+        createWindow('timer', 'بومودورو ومؤقت المذاكرة', 360, 360, `
+          <div class="p-5 flex flex-col items-center justify-center gap-4 h-full text-center text-xs">
+            <div class="flex gap-1.5 font-bold">
+              <button type="button" data-pm="25" class="px-3 py-1.5 rounded-xl bg-orange-500/30 border border-orange-400/50 text-orange-100">تركيز 25د</button>
+              <button type="button" data-pm="5" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-100">راحة 5د</button>
+              <button type="button" data-pm="15" class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-100">راحة 15د</button>
+            </div>
+            <div id="pm-disp" class="text-6xl font-extrabold mono text-white tracking-wider">25:00</div>
+            <div class="flex gap-2 w-full">
+              <button type="button" id="pm-tog" class="flex-1 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-zinc-950 font-extrabold text-sm">ابدأ</button>
+              <button type="button" id="pm-rst" class="px-5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold">تصفير</button>
+            </div>
+          </div>`, (body, winObj) => {
+          let totalSec = 25 * 60, left = totalSec, iv = null;
+          const disp = body.querySelector('#pm-disp'), tog = body.querySelector('#pm-tog');
+          const paint = () => { disp.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`; };
+          body.querySelectorAll('[data-pm]').forEach(b => {
+            b.onclick = () => { if (iv) { clearInterval(iv); iv = null; tog.textContent = 'ابدأ'; } totalSec = Number(b.dataset.pm) * 60; left = totalSec; paint(); };
+          });
+          tog.onclick = () => {
+            if (iv) { clearInterval(iv); iv = null; tog.textContent = 'استئناف'; return; }
+            tog.textContent = 'إيقاف مؤقت';
+            iv = setInterval(() => {
+              left--; paint();
+              if (left <= 0) { clearInterval(iv); iv = null; tog.textContent = 'ابدأ'; pushNotif('بومودورو', 'انتهت الجلسة! خد استراحة أو ابدأ جولة جديدة.'); left = totalSec; paint(); }
+            }, 1000);
+          };
+          body.querySelector('#pm-rst').onclick = () => { if (iv) { clearInterval(iv); iv = null; } tog.textContent = 'ابدأ'; left = totalSec; paint(); };
+          winObj.cleanup = () => { if (iv) clearInterval(iv); };
+          paint();
+        });
+      }
+
+      // P3. UNIFIED CLOUD & DEVICE STORAGE HUB (Shared with ABYSS VOID, Dark AI & Emulator Hub!)
+      // -----------------------------------------------------------------------
+      else if (name === 'cloud') {
+        createWindow('cloud', 'مركز السحابة ومساحة الجهاز الموحد', 600, 580, `
+          <div class="p-3.5 space-y-3 text-xs h-full overflow-y-auto">
+            <!-- Device Storage Reader -->
+            <div class="p-3 rounded-2xl bg-sky-500/10 border border-sky-400/35 space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="font-bold text-sky-200 text-sm">📱 مساحة الجهاز والتخزين المحلي</div>
+                <button type="button" id="cl-refresh" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10.5px] font-bold">↻ تحديث</button>
+              </div>
+              <div id="cl-dev-text" class="text-[11px] text-zinc-200 mono">جاري قراءة مساحة الجهاز...</div>
+              <div class="meter-bar"><div id="cl-dev-bar" class="meter-fill bg-gradient-to-l from-sky-400 to-emerald-400" style="width:2%"></div></div>
+              <div id="cl-ls-text" class="text-[10.5px] text-zinc-400"></div>
+            </div>
+
+            <!-- Unified Cloud Sync Actions -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" id="cl-link-all" class="py-2.5 rounded-xl bg-gradient-to-l from-sky-500 to-emerald-500 text-zinc-950 font-extrabold">🔗 ربط السحب بكل البرامج مرة واحدة</button>
+              <button type="button" id="cl-backup-now" class="py-2.5 rounded-xl bg-indigo-500/85 hover:bg-indigo-500 text-white font-bold">⬆️ حفظ كل بياناتك على Firebase</button>
+            </div>
+            <button type="button" id="cl-restore-now" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-zinc-100 font-bold text-[11px]">⬇️ استعادة النسخة الاحتياطية من السحابة</button>
+
+            <!-- 6 Clouds Cards & Quotas -->
+            <div class="space-y-1.5">
+              <div class="font-bold text-zinc-200">☁️ السحابات الموحدة (6 خدمات — مرتبطة بـ ABYSS VOID وDark AI والمحاكي)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="p-2.5 rounded-xl bg-white/[0.04] border border-emerald-400/30 space-y-1">
+                  <div class="flex justify-between font-bold text-emerald-300"><span>1. Firebase</span><span class="text-[10px]">متصل ✓</span></div>
+                  <div class="text-[10px] text-zinc-400">المشروع: nnnnnn-91740 • Firestore 1 GB + Storage 5 GB</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-white/[0.04] border border-emerald-400/30 space-y-1">
+                  <div class="flex justify-between font-bold text-emerald-300"><span>2. Cloudinary</span><span class="text-[10px]">متصل ✓</span></div>
+                  <div class="text-[10px] text-zinc-400">Cloud: eoey7l74 / Abyss_upload • ~25 GB شهرياً</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-white/[0.04] border border-emerald-400/30 space-y-1">
+                  <div class="flex justify-between font-bold text-emerald-300"><span>3. Supabase Storage</span><span class="text-[10px]">متصل ✓</span></div>
+                  <div class="text-[10px] text-zinc-400">Bucket: media • 1 GB (ملف حتى 50 MB)</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-white/[0.04] border border-emerald-400/30 space-y-1">
+                  <div class="flex justify-between font-bold text-emerald-300"><span>4. GoFile</span><span class="text-[10px]">متاح ✓</span></div>
+                  <div class="text-[10px] text-zinc-400">upload.gofile.io • رفع فوري بدون مفتاح</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-white/[0.04] border border-amber-400/30 space-y-1">
+                  <div class="flex justify-between font-bold text-amber-200"><span>5. Pixeldrain</span><span id="cl-pd-st" class="text-[10px]">API Key</span></div>
+                  <input id="cl-pd-key" type="password" placeholder="أدخل Pixeldrain API Key (حتى 20 GB)" class="w-full bg-black/60 border border-white/15 rounded-lg px-2 py-1 text-[10.5px] text-white mono outline-none" />
+                </div>
+                <div class="p-2.5 rounded-xl bg-white/[0.04] border border-amber-400/30 space-y-1">
+                  <div class="flex justify-between font-bold text-amber-200"><span>6. Cloudflare R2</span><span id="cl-r2-st" class="text-[10px]">Worker</span></div>
+                  <input id="cl-r2-url" type="url" dir="ltr" placeholder="https://your-worker.workers.dev" class="w-full bg-black/60 border border-white/15 rounded-lg px-2 py-1 text-[10.5px] text-white mono outline-none" />
+                </div>
+              </div>
+            </div>
+            <div class="p-2 rounded-xl bg-black/45 border border-white/10 text-[10px] text-zinc-400 leading-relaxed">
+              ملاحظة: يتم حفظ الإعدادات في <code>abyssal_cloud_hub_v1</code> المشترك تلقائياً بين <b>Dark OS</b> و<b>ABYSS VOID</b> و<b>مركز المحاكيات</b>. مساحة الجهاز المقروءة هي الحصة الفعلية المخصصة للتطبيق من المتصفح عبر <code>navigator.storage.estimate()</code>.
+            </div>
+          </div>`, (body) => {
+          const HUB_KEY = 'abyssal_cloud_hub_v1';
+          const loadHub = () => { try { return JSON.parse(localStorage.getItem(HUB_KEY) || '{}') || {}; } catch { return {}; } };
+          const fmt = (b) => {
+            if (!b || !Number.isFinite(b)) return '0 KB';
+            if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
+            if (b >= 1048576) return (b / 1048576).toFixed(2) + ' MB';
+            return (b / 1024).toFixed(1) + ' KB';
+          };
+
+          const pdIn = body.querySelector('#cl-pd-key');
+          const r2In = body.querySelector('#cl-r2-url');
+          const curHub = loadHub();
+          if (pdIn) pdIn.value = curHub.pixeldrainKey || '';
+          if (r2In) r2In.value = curHub.r2Worker || '';
+
+          const refreshStorage = async () => {
+            const devTxt = body.querySelector('#cl-dev-text');
+            const devBar = body.querySelector('#cl-dev-bar');
+            const lsTxt = body.querySelector('#cl-ls-text');
+            if (navigator.storage && navigator.storage.estimate) {
+              try {
+                const est = await navigator.storage.estimate();
+                const used = est.usage || 0, quota = est.quota || 1;
+                const pct = Math.max(1, Math.min(100, Math.round((used / quota) * 1000) / 10));
+                devTxt.textContent = `المستخدم: ${fmt(used)}  /  المتاح للتطبيق: ${fmt(quota)}  (${pct}%)  •  المتبقي: ${fmt(Math.max(0, quota - used))}`;
+                devBar.style.width = pct + '%';
+              } catch {
+                devTxt.textContent = 'تعذر قراءة حصة التخزين في هذا المتصفح.';
+              }
+            } else {
+              devTxt.textContent = 'المتصفح الحالي لا يدعم قراءة مساحة الجهاز تلقائياً.';
+            }
+            let lsBytes = 0;
+            try {
+              for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                lsBytes += (k.length + (localStorage.getItem(k) || '').length) * 2;
+              }
+            } catch {}
+            lsTxt.textContent = `بيانات localStorage (Dark OS + Dark AI + ABYSS VOID): ${fmt(lsBytes)} عبر ${localStorage.length} مفتاح حفظ.`;
+          };
+
+          body.querySelector('#cl-refresh').onclick = refreshStorage;
+          body.querySelector('#cl-link-all').onclick = () => {
+            const merged = Object.assign({}, loadHub(), {
+              cloudinaryCloud: 'eoey7l74',
+              cloudinaryPreset: 'Abyss_upload',
+              supabaseUrl: 'https://rkzgmeznjowqumtmaahm.supabase.co',
+              supabaseBucket: 'media',
+              pixeldrainKey: (pdIn.value || '').trim(),
+              r2Worker: (r2In.value || '').trim(),
+              updatedAt: Date.now()
+            });
+            try { localStorage.setItem(HUB_KEY, JSON.stringify(merged)); } catch {}
+            document.querySelectorAll('iframe').forEach(fr => {
+              try { fr.contentWindow && fr.contentWindow.postMessage({ type: 'darkos:cloud-sync', config: merged }, '*'); } catch {}
+            });
+            pushNotif('مركز السحابة', 'تم ربط الـ 6 سحابات بجميع البرامج (ABYSS VOID + Dark AI + المحاكي) ✓');
+          };
+
+          body.querySelector('#cl-backup-now').onclick = async () => {
+            if (typeof window.darkFirebaseBackupAll === 'function') {
+              const ok = await window.darkFirebaseBackupAll();
+              pushNotif('النسخ الاحتياطي السحابي', ok ? 'تم حفظ نسخة احتياطية كاملة على Firebase ✓' : 'تعذر الرفع — تأكد من الاتصال بالإنترنت وFirebase.');
+            } else {
+              toast('Firebase غير متصل حالياً.');
+            }
+          };
+          body.querySelector('#cl-restore-now').onclick = async () => {
+            if (typeof window.darkFirebaseRestoreAll === 'function') {
+              const ok = await window.darkFirebaseRestoreAll();
+              pushNotif('استعادة السحابة', ok ? 'تمت استعادة البيانات من Firebase ✓' : 'لا توجد نسخة محفوظة أو تعذر الاتصال.');
+            } else {
+              toast('Firebase غير متصل حالياً.');
+            }
+          };
+
+          refreshStorage();
+        });
+      }
+
       // P. SETTINGS & PERSONALIZE
       // -----------------------------------------------------------------------
       else if (name === 'settings') {
@@ -4760,6 +5520,29 @@
                 <div><div class="font-semibold text-white">وضع العزل الصارم للمتصفح</div><div class="text-[10px] text-zinc-400">يقيد صلاحيات المواقع داخل iframe</div></div>
                 <input id="set-strict" type="checkbox" ${OS.strictSandbox ? 'checked' : ''} class="accent-emerald-400 w-4 h-4" />
               </label>
+              <label class="flex items-center justify-between cursor-pointer pt-2 border-t border-white/10">
+                <div><div class="font-semibold text-white">نظام الساعة 24 ساعة</div><div class="text-[10px] text-zinc-400">أوقفه لاستخدام نظام 12 ساعة (ص/م)</div></div>
+                <input id="set-clock24" type="checkbox" ${OS.clock24 ? 'checked' : ''} class="accent-sky-400 w-4 h-4" />
+              </label>
+              <div class="pt-2 border-t border-white/10 space-y-1.5">
+                <div class="font-semibold text-white">نغمة الإشعارات وصوت النظام</div>
+                <div class="flex gap-1.5">
+                  <select id="set-notif-sound" class="flex-1 bg-black/60 border border-white/15 rounded-xl px-2.5 py-1.5 text-white">
+                    <option value="chime" ${(OS.notifSound || 'chime') === 'chime' ? 'selected' : ''}>رنّة هادئة (Chime)</option>
+                    <option value="bell" ${OS.notifSound === 'bell' ? 'selected' : ''}>جرس كلاسيكي (Bell)</option>
+                    <option value="digital" ${OS.notifSound === 'digital' ? 'selected' : ''}>رقمي سريع (Digital)</option>
+                    <option value="wave" ${OS.notifSound === 'wave' ? 'selected' : ''}>موجة ناعمة (Wave)</option>
+                    <option value="custom" ${OS.notifSound === 'custom' ? 'selected' : ''}>🎵 نغمة من جهازي</option>
+                    <option value="mute" ${OS.notifSound === 'mute' ? 'selected' : ''}>كتم الإشعارات</option>
+                  </select>
+                  <button type="button" id="set-notif-test" class="px-3 py-1.5 rounded-xl bg-sky-500/25 text-sky-200 font-bold">تجربة</button>
+                </div>
+                <label class="block text-center py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[10.5px] text-zinc-200 cursor-pointer">
+                  🎵 اختيار ملف صوت لإشعارات النظام
+                  <input id="set-notif-file" type="file" accept="audio/*" class="hidden" />
+                </label>
+                <button type="button" id="set-notif-perm" class="w-full py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold text-[10.5px]">🔔 تفعيل إشعارات المتصفح الحقيقية</button>
+              </div>
             </div>
             <div class="space-y-2 p-3 rounded-2xl bg-white/[0.04] border border-white/10">
               <div class="font-bold text-white">تخصيص شاشة القفل والنظام</div>
@@ -4773,6 +5556,117 @@
                 <button type="button" id="pwa-install-btn" onclick="window.installDarkOsPwa && window.installDarkOsPwa()" class="p-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/35 text-emerald-200">📲 تثبيت PWA</button>
               </div>
               <div id="bt-paired-status" class="text-[10px] text-zinc-400 text-center"></div>
+            </div>
+            <div class="space-y-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10">
+              <div class="flex items-center justify-between">
+                <div class="font-bold text-white">🎨 تغيير أيقونة أي تطبيق (94 أيقونة جاهزة)</div>
+                <button type="button" id="icp-reset-one" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-rose-500/30 text-[10px] text-zinc-200">استعادة الافتراضي</button>
+              </div>
+              <select id="icp-app" class="w-full bg-black/60 border border-white/15 rounded-xl px-2.5 py-1.5 text-white font-semibold">
+                ${BASE_APPS.map(a => `<option value="${esc(a.id)}">${esc(a.label)}</option>`).join('')}
+              </select>
+              <div id="icp-grid" class="grid grid-cols-6 gap-1.5 max-h-40 overflow-y-auto p-1 bg-black/40 rounded-xl border border-white/10">
+                ${[
+                  './abyss-blackhole.png',
+                  './abyss-sharingan.png',
+                  './abyss-void-main.png',
+                  './app-backup.png',
+                  './app-browser.png',
+                  './app-calculator.png',
+                  './app-calendar.png',
+                  './app-camera.png',
+                  './app-clock.png',
+                  './app-com.png',
+                  './app-files.png',
+                  './app-gallery.png',
+                  './app-mail.png',
+                  './app-maps.png',
+                  './app-messages.png',
+                  './app-music.png',
+                  './app-notes.png',
+                  './app-settings.png',
+                  './app-themes.png',
+                  './app-weather.png',
+                  './baryon-kurama.png',
+                  './baryon-naruto.png',
+                  './bleach-ichigo.png',
+                  './dark_os_ai_icon (١).webp',
+                  './dark_os_ai_icon (٢).webp',
+                  './dark_os_ai_icon.webp',
+                  './darkai-icon-192.png',
+                  './darkai-icon-512.png',
+                  './darkos-icon-192.png',
+                  './darkos-icon-512.png',
+                  './dmc-dante-vergil-sword.png',
+                  './dmc-vergil-dante-standoff.png',
+                  './extra-cyber-shield.png',
+                  './extra-rinnegan.png',
+                  './extra-sharingan-3tomoe.png',
+                  './extra-system-update.png',
+                  './extra-terminal.png',
+                  './extra-vault-lock.png',
+                  './gojo-chatgpt.png',
+                  './gojo-chill-grass.png',
+                  './gojo-discord.png',
+                  './gojo-facebook.png',
+                  './gojo-satoru.png',
+                  './gojo-spotify.png',
+                  './ichigo-hollow-mask.png',
+                  './icon-192.png',
+                  './icon-512.png',
+                  './itachi-blood.png',
+                  './itachi-instagram.png',
+                  './itachi-moon.png',
+                  './itachi-playstation.png',
+                  './itachi-vintage.png',
+                  './jinwoo-aura.png',
+                  './jinwoo-fire.png',
+                  './jinwoo-monarch.png',
+                  './jinwoo-rain.png',
+                  './jinwoo-shadow-circle.png',
+                  './jinwoo-suit.png',
+                  './jjk-tiktok.png',
+                  './kakashi-camera.png',
+                  './kakashi-settings.png',
+                  './kakashi-tiktok.png',
+                  './kurama-susanoo.png',
+                  './luffy-gear5-manga.png',
+                  './luffy-gear5-moon.png',
+                  './luffy-gear5.png',
+                  './luffy-silhouette.png',
+                  './luffy-strawhat.png',
+                  './madara-susanoo-moon.png',
+                  './madara-tsukuyomi.png',
+                  './megumi-spotify.png',
+                  './minato-rasengan.png',
+                  './naruto-appstore.png',
+                  './naruto-playstore.png',
+                  './naruto-sasuke-sakura.png',
+                  './naruto-sasuke-sunset.png',
+                  './obito-camera.png',
+                  './pain-instagram.png',
+                  './rinnegan-tomoe.png',
+                  './rocklee-spotify.png',
+                  './ryomen-sukuna.png',
+                  './sharingan-all-eyes.png',
+                  './sharingan-itachi.png',
+                  './sharingan-kakashi.png',
+                  './sharingan-madara.png',
+                  './sharingan-sasuke.png',
+                  './sharingan-shisui.png',
+                  './spider-stealth.png',
+                  './sukuna-dark.png',
+                  './sukuna-music.png',
+                  './sukuna-pinterest.png',
+                  './sung-jinwoo.png',
+                  './toji-chrome.png',
+                  './yuta-rika-jjk.png'
+                ].map(src => `<button type="button" data-icp-src="${src}" title="${src.replace('./','')}" class="h-10 rounded-lg overflow-hidden border border-white/10 hover:border-sky-400 bg-zinc-900 p-0.5"><img src="${src}" class="w-full h-full object-cover rounded-md" loading="lazy" /></button>`).join('')}
+              </div>
+              <label class="block text-center py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/30 text-sky-200 font-bold text-[10.5px] cursor-pointer">
+                📤 رفع أيقونة مخصصة من جهازك للتطبيق المختار
+                <input id="icp-file" type="file" accept="image/*" class="hidden" />
+              </label>
             </div>
             <button type="button" id="set-reset" class="w-full py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 text-rose-200 font-bold">إعادة ضبط Dark OS للإعدادات الافتراضية</button>
           </div>`, (body) => {
@@ -4879,6 +5773,73 @@
           body.querySelector('#set-autolock').onchange = (e) => { OS.autoLock = e.target.checked; saveState(); };
           body.querySelector('#set-hud').onchange = (e) => { OS.showHud = e.target.checked; saveState(); applyAppearance(); toast(OS.showHud ? 'تم إظهار مراقب الفريمات.' : 'تم إخفاء مراقب الفريمات.', 'الإعدادات'); };
           body.querySelector('#set-strict').onchange = (e) => { OS.strictSandbox = e.target.checked; saveState(); syncQuickSettings(); };
+          const c24 = body.querySelector('#set-clock24');
+          if (c24) c24.onchange = (e) => { OS.clock24 = e.target.checked; saveState(); tickClock(); toast(OS.clock24 ? 'تم التبديل إلى نظام 24 ساعة.' : 'تم التبديل إلى نظام 12 ساعة (ص/م).'); };
+          const nsSel = body.querySelector('#set-notif-sound');
+          if (nsSel) nsSel.onchange = (e) => { OS.notifSound = e.target.value; saveState(); playTone('notif'); };
+          const ntBtn = body.querySelector('#set-notif-test');
+          if (ntBtn) ntBtn.onclick = () => pushNotif('Dark OS', 'تجربة صوت الإشعارات داخل التطبيق ✓');
+          const nfIn = body.querySelector('#set-notif-file');
+          if (nfIn) nfIn.onchange = (e) => {
+            const f = e.target.files?.[0]; if (!f) return;
+            window.__customNotifAudioUrl = URL.createObjectURL(f);
+            OS.notifSound = 'custom'; saveState();
+            if (nsSel) nsSel.value = 'custom';
+            playTone('notif');
+            toast(`تم اختيار "${f.name}" كنغمة إشعارات!`);
+          };
+          const npBtn = body.querySelector('#set-notif-perm');
+          if (npBtn) npBtn.onclick = async () => {
+            if (typeof Notification === 'undefined') return toast('المتصفح لا يدعم الإشعارات الخارجية.');
+            const res = await Notification.requestPermission();
+            toast(res === 'granted' ? 'تم تفعيل الإشعارات بنجاح ✓' : 'تم رفض إذن الإشعارات.');
+          };
+          const icpApp = body.querySelector('#icp-app');
+          body.querySelectorAll('[data-icp-src]').forEach(btn => {
+            btn.onclick = () => {
+              const id = icpApp.value;
+              OS.customIcons = OS.customIcons || {};
+              OS.customIcons[id] = btn.dataset.icpSrc;
+              saveState(); renderDesktopIcons(); renderStartMenu();
+              if (typeof window.darkFirebaseSaveIcon === 'function') {
+                window.darkFirebaseSaveIcon(id, btn.dataset.icpSrc);
+              }
+              pushNotif('تخصيص الأيقونات', 'تم تغيير أيقونة التطبيق وحفظها!', false, btn.dataset.icpSrc);
+            };
+          });
+          const icpFile = body.querySelector('#icp-file');
+          if (icpFile) icpFile.onchange = (e) => {
+            const f = e.target.files?.[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = () => {
+              const img = new Image();
+              img.onload = async () => {
+                const cv = document.createElement('canvas');
+                cv.width = 128; cv.height = 128;
+                cv.getContext('2d').drawImage(img, 0, 0, 128, 128);
+                const compressed = cv.toDataURL('image/webp', 0.86);
+                const id = icpApp.value;
+                OS.customIcons = OS.customIcons || {};
+                OS.customIcons[id] = compressed;
+                saveState(); renderDesktopIcons(); renderStartMenu();
+                if (typeof window.darkFirebaseSaveIcon === 'function') {
+                  const ok = await window.darkFirebaseSaveIcon(id, compressed);
+                  pushNotif('تخصيص الأيقونات', ok ? 'تم رفع الأيقونة وحفظها على Firebase ✓' : 'تم حفظ الأيقونة محلياً (Firebase غير متصل حالياً)', false, compressed);
+                } else {
+                  pushNotif('تخصيص الأيقونات', 'تم حفظ الأيقونة المخصصة محلياً!', false, compressed);
+                }
+              };
+              img.src = r.result;
+            };
+            r.readAsDataURL(f);
+          };
+          const icpRst = body.querySelector('#icp-reset-one');
+          if (icpRst) icpRst.onclick = () => {
+            const id = icpApp.value;
+            if (OS.customIcons) delete OS.customIcons[id];
+            saveState(); renderDesktopIcons(); renderStartMenu();
+            toast('تمت استعادة الأيقونة الافتراضية.');
+          };
           body.querySelector('#set-reset').onclick = async () => {
             const ok = await openModal({ title: 'إعادة ضبط النظام', msg: 'هل أنت متأكد من إعادة ضبط كل الإعدادات والملفات؟', okText: 'إعادة ضبط' });
             if (!ok) return;
@@ -5104,6 +6065,12 @@
     document.getElementById('spotlight').addEventListener('click', (e) => { if (e.target.id === 'spotlight') toggleSpotlight(false); });
     document.getElementById('spot-in').addEventListener('input', (e) => renderSpotlight(e.target.value));
 
+    // Double-click / double-tap on empty desktop -> Lock Screen (Dark OS custom wallpaper)
+    document.getElementById('desktop').addEventListener('dblclick', (e) => {
+      if (e.target.closest('.os-win') || e.target.closest('.desk-icon') || e.target.closest('button') || e.target.closest('input')) return;
+      openLockScreen();
+    });
+
     // Right-click context menu on Desktop
     document.getElementById('desktop').addEventListener('contextmenu', (e) => {
       if (e.target.closest('.os-win') || e.target.closest('.desk-icon')) return;
@@ -5295,11 +6262,12 @@
       const ep = getEgyptParts();
       const clkEl = document.getElementById('tb-clock');
       const dtEl = document.getElementById('tb-date');
-      if (clkEl) clkEl.textContent = ep.hhmm + (window.__cloudTimeSynced ? ' ☁' : '');
+      const dispTime = formatClockTime(getCloudNow());
+      if (clkEl) clkEl.textContent = dispTime + (window.__cloudTimeSynced ? ' ☁' : '');
       if (dtEl) dtEl.textContent = ep.ddmm;
       const lsTime = document.getElementById('lock-time');
       const lsDate = document.getElementById('lock-date');
-      if (lsTime) lsTime.textContent = ep.hhmm;
+      if (lsTime) lsTime.textContent = dispTime;
       if (lsDate) lsDate.textContent = ep.ddmm + ' • توقيت مصر' + (window.__cloudTimeSynced ? ' (سحابي)' : '');
 
       // Check multiple alarms reliably (won't miss a second!)
@@ -5422,6 +6390,15 @@
     renderStartMenu();
     renderNotifList();
     renderCalendar();
+    // Expose safe handles for Dark OS <-> Dark AI bridge
+    window.openApp = openApp;
+    window.openLockScreen = openLockScreen;
+    window.saveState = saveState;
+    window.toast = toast;
+    window.renderDesktopIcons = renderDesktopIcons;
+    window.pushNotif = pushNotif;
+    window.getDarkOsState = () => OS;
+    window.getDarkOsWins = () => _wins;
   })();
   </script>
 
@@ -5570,6 +6547,7 @@
       window._darkCloudUid = user.uid;
       setFbUi('Firebase: متصل ✓ • توقيت مصر سحابي', 'font-bold text-emerald-300');
       syncCloudClock();
+      loadCloudIcons();
     }
 
     window.retryFirebaseConnection = async function() {
@@ -5601,6 +6579,70 @@
         return true;
       } catch (e) {
         setFbUi('Firebase: خطأ (' + (e.code || 'err') + ')', 'font-bold text-rose-300');
+        return false;
+      }
+    };
+
+    window.darkFirebaseSaveIcon = async function(appKey, iconData) {
+      if (!db || !currentUser || !appKey) return false;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'presence', currentUser.uid);
+        await setDoc(ref, { uid: currentUser.uid, source: 'dark-os', customIcons: { [appKey]: String(iconData || '') }, updatedAt: serverTimestamp() }, { merge: true });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
+
+    async function loadCloudIcons() {
+      if (!db || !currentUser) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'presence', currentUser.uid);
+        const snap = await getDoc(ref);
+        const ci = snap.data()?.customIcons;
+        if (ci && typeof ci === 'object' && typeof window.getDarkOsState === 'function') {
+          const os = window.getDarkOsState();
+          os.customIcons = Object.assign({}, os.customIcons || {}, ci);
+          if (typeof window.saveState === 'function') window.saveState();
+          if (typeof window.renderDesktopIcons === 'function') window.renderDesktopIcons();
+        }
+      } catch {}
+    }
+
+    window.darkFirebaseBackupAll = async function() {
+      if (!db || !currentUser) return false;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'presence', currentUser.uid);
+        const osJson = JSON.stringify(window.getDarkOsState ? window.getDarkOsState() : {});
+        // Keep safely under Firestore 1 MB doc limit
+        await setDoc(ref, {
+          uid: currentUser.uid,
+          source: 'dark-os',
+          darkosBackup: osJson.length < 700000 ? osJson : '',
+          backupAt: serverTimestamp()
+        }, { merge: true });
+        return osJson.length < 700000;
+      } catch {
+        return false;
+      }
+    };
+
+    window.darkFirebaseRestoreAll = async function() {
+      if (!db || !currentUser) return false;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'presence', currentUser.uid);
+        const snap = await getDoc(ref);
+        const raw = snap.data()?.darkosBackup;
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof window.getDarkOsState === 'function') {
+          Object.assign(window.getDarkOsState(), parsed);
+          if (typeof window.saveState === 'function') window.saveState();
+          if (typeof window.renderDesktopIcons === 'function') window.renderDesktopIcons();
+          return true;
+        }
+        return false;
+      } catch {
         return false;
       }
     };
@@ -5653,7 +6695,7 @@
         const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#030407"/><rect x="86" y="86" width="150" height="150" rx="22" fill="#38bdf8"/><rect x="276" y="86" width="150" height="150" rx="22" fill="#0ea5e9"/><rect x="86" y="276" width="150" height="150" rx="22" fill="#10b981"/><rect x="276" y="276" width="150" height="150" rx="22" fill="#6366f1"/></svg>`;
         const iconUrl = 'data:image/svg+xml,' + encodeURIComponent(iconSvg);
         const manifestObj = {
-          name: 'Dark OS — Windows 11 OLED',
+          name: 'Dark OS OLED Edition',
           short_name: 'Dark OS',
           description: 'Dark OS Pro with Dark AI, PDF Editor, YouTube Vault, Music Player & Firebase Cloud',
           start_url: location.href,
@@ -5774,6 +6816,63 @@
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
+  </script>
+
+  <!-- ==================== DARK OS ↔ DARK AI BRIDGE + MOBILE BACK BUTTON GUARD ==================== -->
+  <script id="darkos-bridge-and-back">
+  (function() {
+    // 1. Live OS <-> Dark AI Bridge
+    function pushStateToAi() {
+      const fr = document.querySelector('#win-dark_ai_v58 iframe');
+      if (!fr || !fr.contentWindow) return;
+      try {
+        fr.contentWindow.postMessage({
+          type: 'darkos:state',
+          payload: {
+            wins: Object.keys((window.getDarkOsWins && window.getDarkOsWins()) || {}).map(k => ({ id: k })),
+            online: navigator.onLine
+          }
+        }, '*');
+      } catch (e) {}
+    }
+
+    window.addEventListener('message', function(e) {
+      if (!e.data || !e.data.type) return;
+      if (e.data.type === 'darkos:ai-ready') {
+        pushStateToAi();
+      } else if (e.data.type === 'darkos:notif') {
+        if (typeof window.pushNotif === 'function') {
+          window.pushNotif(e.data.title || 'ABYSS VOID', e.data.body || 'إشعار جديد', false, e.data.icon || '');
+        } else if (typeof window.toast === 'function') {
+          window.toast(e.data.body || 'إشعار جديد', e.data.title || 'ABYSS VOID');
+        }
+      } else if (e.data.type === 'darkos:cmd' && e.data.payload) {
+        const cmd = e.data.payload;
+        try {
+          if (cmd.type === 'open' && cmd.app) {
+            if (typeof openApp === 'function') openApp(cmd.app);
+          } else if (cmd.type === 'lock') {
+            if (typeof openLockScreen === 'function') openLockScreen();
+          } else if (cmd.type === 'add_task' && cmd.text) {
+            const _os = window.getDarkOsState ? window.getDarkOsState() : null;
+            if (_os) {
+              _os.tasks = [{ id: Date.now(), text: String(cmd.text), done: false }, ...(_os.tasks || [])];
+              if (typeof saveState === 'function') saveState();
+              if (typeof toast === 'function') toast('تمت إضافة المهمة عبر Dark AI: ' + cmd.text);
+            }
+          }
+        } catch (err) {}
+      }
+    });
+
+    // 2. Exit Confirmation Message: "are you sure you are going to leave me? 😢"
+    window.addEventListener('beforeunload', function(e) {
+      const msg = 'are you sure you are going to leave me? 😢';
+      e.preventDefault();
+      e.returnValue = msg;
+      return msg;
+    });
+  })();
   </script>
 </body>
 </html>

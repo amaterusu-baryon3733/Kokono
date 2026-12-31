@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="./darkai-icon-192.png" />
   <meta name="theme-color" content="#010204" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Dark AI 👑 v31 — OCR عربي/إنجليزي + 119 عنصر كيميائي + 250 دولة + Fuse.js</title>
+  <title>Dark AI v59 — متصل بـ Dark OS + مشاعر + وعي بالسياق</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
@@ -58,6 +58,45 @@
   <script src="https://cdn.jsdelivr.net/npm/minisearch@7.1.0/dist/umd/index.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
+<style id="dark-ai-offline-scroll-fix">
+  html, body { background: #030407; color: #f4f4f5; }
+  .hidden { display: none !important; }
+  aside#sidebar {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    max-height: 100dvh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-y !important;
+    padding-bottom: 80px !important;
+  }
+  aside#sidebar > * { flex-shrink: 0; }
+  #dark-ai-mood-bar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 5px 10px; background: rgba(16, 185, 129, 0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 11px; flex-shrink: 0;
+  }
+  .dai-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    color: #e4e4e7; font-weight: 600;
+  }
+  .dai-pill.mood { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.35); color: #a7f3d0; }
+  .dai-pill.linked { background: rgba(56,189,248,0.16); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
+  .dai-pill.os { background: rgba(168,85,247,0.16); border-color: rgba(168,85,247,0.35); color: #e9d5ff; }
+</style>
+<script>
+  // Offline CDN guards
+  window.addEventListener('error', function(e) {
+    if (e && e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
+      e.preventDefault();
+    }
+  }, true);
+</script>
 </head>
 <body class="h-screen overflow-hidden flex flex-col">
   <div class="flex flex-1 min-h-0 overflow-hidden relative">
@@ -65,7 +104,7 @@
     <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-black/70 z-30 md:hidden"></div>
 
     <!-- Sidebar -->
-    <aside id="sidebar" class="fixed md:static inset-y-0 right-0 z-40 w-72 md:w-68 shrink-0 flex flex-col border-l border-white/10 bg-[#04060a] p-2.5 gap-2 transform translate-x-full md:translate-x-0 transition-transform duration-200 overflow-y-auto overflow-x-hidden max-h-screen">
+    <aside id="sidebar" class="fixed md:static inset-y-0 right-0 z-40 w-72 md:w-68 shrink-0 flex flex-col border-l border-white/10 bg-[#04060a] p-2.5 gap-2 transform translate-x-full md:translate-x-0 transition-transform duration-200 overflow-y-auto overflow-x-hidden min-h-0 max-h-[100dvh]">
       <!-- Header -->
       <div class="flex items-center justify-between px-1 pb-1 border-b border-white/10">
         <div class="flex items-center gap-2">
@@ -9944,5 +9983,337 @@
       <div id="v48-cmd-results" class="max-h-80 overflow-y-auto p-2 space-y-1 text-[11px]"></div>
     </div>
   </div>
+<script id="dark-ai-companion-engine">
+(function() {
+  const ctxKey = 'dark_ai_conv_ctx_v2';
+  let convHistory = [];
+  try { convHistory = JSON.parse(sessionStorage.getItem(ctxKey) || '[]'); if (!Array.isArray(convHistory)) convHistory = []; } catch (e) { convHistory = []; }
+
+  let osState = { user: 'صديقي', wins: [], online: navigator.onLine };
+  let currentMood = { id: 'calm', label: 'هادئ', emoji: '😌', hint: 'جاهز أسمعك وأساعدك' };
+  const evoKey = 'dark_ai_evolution_v1';
+  let evo = { xp: 0, questions: 0, topics: {} };
+  try { const sv = JSON.parse(localStorage.getItem(evoKey) || 'null'); if (sv && typeof sv.xp === 'number') evo = sv; } catch (e) {}
+  function getEvoLevel() { return Math.max(1, Math.floor(Math.sqrt(evo.xp / 20)) + 1); }
+  function getEvoRank(lv) {
+    if (lv >= 20) return 'عقل خارق';
+    if (lv >= 12) return 'خبير';
+    if (lv >= 7) return 'متقدم';
+    if (lv >= 3) return 'متعلم';
+    return 'مبتدئ';
+  }
+  function bumpEvolution(q, kwList) {
+    const prevLv = getEvoLevel();
+    evo.questions = (evo.questions || 0) + 1;
+    evo.xp = (evo.xp || 0) + 10 + Math.min(15, kwList.length * 3);
+    evo.topics = evo.topics || {};
+    kwList.slice(0, 4).forEach(w => { evo.topics[w] = (evo.topics[w] || 0) + 1; });
+    try { localStorage.setItem(evoKey, JSON.stringify(evo)); } catch (e) {}
+    return { lv: getEvoLevel(), leveledUp: getEvoLevel() > prevLv };
+  }
+  let lastQuery = '';
+
+  const AI_HUB_PROVIDERS = [
+    { id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com/', qUrl: q => 'https://chatgpt.com/?q=' + encodeURIComponent(q), note: 'يحظر iframe من سيرفره — يفتح فوراً بنافذة مستقلة', color: '#10b981' },
+    { id: 'gemini', name: 'Gemini', url: 'https://gemini.google.com/app', qUrl: q => 'https://gemini.google.com/app', note: 'يحظر iframe من سيرفره — يفتح فوراً بنافذة مستقلة', color: '#38bdf8' },
+    { id: 'claude', name: 'Claude', url: 'https://claude.ai/', qUrl: q => 'https://claude.ai/new', note: 'يحظر iframe من سيرفره — يفتح فوراً بنافذة مستقلة', color: '#f59e0b' },
+    { id: 'perplexity', name: 'Perplexity', url: 'https://www.perplexity.ai/', qUrl: q => 'https://www.perplexity.ai/search?q=' + encodeURIComponent(q), note: 'بحث + مصادر حية', color: '#22d3ee' },
+    { id: 'deepseek', name: 'DeepSeek', url: 'https://chat.deepseek.com/', qUrl: q => 'https://chat.deepseek.com/', note: 'تفكير عميق وبرمجة', color: '#6366f1' },
+    { id: 'copilot', name: 'Copilot', url: 'https://copilot.microsoft.com/', qUrl: q => 'https://copilot.microsoft.com/', note: 'مساعد Microsoft', color: '#60a5fa' },
+    { id: 'huggingchat', name: 'HuggingChat', url: 'https://huggingface.co/chat/', qUrl: q => 'https://huggingface.co/chat/', note: 'مفتوح المصدر (يدعم iframe غالباً)', color: '#fbbf24' },
+    { id: 'duckai', name: 'Duck.ai', url: 'https://duckduckgo.com/?q=DuckDuckGo+AI+Chat&ia=chat', qUrl: q => 'https://duckduckgo.com/?q=' + encodeURIComponent(q), note: 'خصوصية عالية', color: '#fb923c' },
+    { id: 'mistral', name: 'Mistral Le Chat', url: 'https://chat.mistral.ai/', qUrl: q => 'https://chat.mistral.ai/', note: 'سريع جداً', color: '#f43f5e' },
+    { id: 'grok', name: 'Grok', url: 'https://grok.com/', qUrl: q => 'https://grok.com/?q=' + encodeURIComponent(q), note: 'بحث مباشر', color: '#a855f7' }
+  ];
+
+  const MOOD_RULES = [
+    { id: 'happy', label: 'سعيد', emoji: '😄', re: /(شكرا|تسلم|جامد|عاش|ممتاز|حلو|رائع|تحفه|بحبك|حبيبي|جميل|thanks|awesome|great|love|nice)/i, reply: 'فرحت جداً إنك مبسوط! ده بيشجعني أقدملك أحسن ما عندي.' },
+    { id: 'empathy', label: 'متعاطف', emoji: '💙', re: /(زعلان|تعبان|مخنوق|زهقان|محبط|مضايق|مش قادر|صعب|فشل|باظ|مشكله|sad|tired|angry|upset|frustrated|stressed)/i, reply: 'أنا حاسس بيك وواقف جنبك. خد نفس عميق وخلينا نحل الموضوع واحدة واحدة سوا.' },
+    { id: 'excited', label: 'متحمس', emoji: '🔥', re: /(يلا|حماس|انطلق|مشروع|فكره|اختراع|جديد|نبني|نعمل|let'?s go|excited|epic|build)/i, reply: 'يا سلام على الحماس! أنا متحمس جداً للفكرة دي — يلا نشتغل عليها!' },
+    { id: 'curious', label: 'فضولي', emoji: '🤔', re: /(ليه|ازاي|إزاي|معنى|هل|ياترى|ايه الفرق|تفتكر|why|how|wonder|explain|what if)/i, reply: 'سؤال ذكي وبيفتح التفكير! خلينا نغوص في تفاصيله سوا.' },
+    { id: 'focus', label: 'مركّز', emoji: '🎯', re: /(كود|برمج|بايثون|جافاسكريبت|امتحان|مذاكر|رياضه|فيزياء|قانون|معادله|html|css|js|python|math|exam|study)/i, reply: 'وضع التركيز شغال — هجاوبك بدقة وبأبسط شكل ممكن.' }
+  ];
+
+  const FOLLOWUP_CONNECTORS = /^(طيب|طب|و\s*كمان|كمان|و\s*بعدين|وبعدين|ليه|ازاي|إزاي|امتى|إمتى|فين|كمل|أكتر|اكتر|تفاصيل|وضح|اشرح\s*أكتر|اشرح\s*اكتر|مثال|طب\s*لو|ومين|وايه|وإيه|عنه|عنها|عنهم|ده|دي|دول|هو|هي|هم|اللي\s*قبله|نفس|بالنسبه|why|how|more|and|what about|also|then|tell me more|example|that|this|it|they)/i;
+  const STOP_WORDS = new Set(['من','في','على','عن','الى','إلى','هو','هي','هم','انا','أنا','انت','إنت','ايه','إيه','ده','دي','اللي','و','أو','مع','كل','بعد','قبل','كان','يكون','لا','نعم','ما','مش','the','is','are','a','an','of','to','in','for','on','and','or','what','who','that','this','it']);
+
+  function extractKeywords(text) {
+    return String(text || '').toLowerCase().replace(/[؟?!.,،;:()\[\]{}"']/g, ' ').split(/\s+/).filter(w => w.length >= 2 && !STOP_WORDS.has(w));
+  }
+
+  function detectRelation(newQ) {
+    if (!convHistory.length) return { linked: false, prev: null, reason: '' };
+    const last = convHistory[convHistory.length - 1];
+    if (FOLLOWUP_CONNECTORS.test(newQ.trim())) return { linked: true, prev: last, reason: 'تكملة مباشرة' };
+    const kwNew = new Set(extractKeywords(newQ));
+    const kwPrev = extractKeywords(last.q + ' ' + (last.topic || ''));
+    const ov = kwPrev.filter(w => kwNew.has(w));
+    if (ov.length >= 1) return { linked: true, prev: last, reason: 'مشترك: ' + ov.slice(0, 2).join('، ') };
+    if (convHistory.length >= 2) {
+      const prev2 = convHistory[convHistory.length - 2];
+      const ov2 = extractKeywords(prev2.q).filter(w => kwNew.has(w));
+      if (ov2.length >= 2) return { linked: true, prev: prev2, reason: 'مرتبط بسؤال سابق' };
+    }
+    return { linked: false, prev: null, reason: '' };
+  }
+
+  function detectMood(text) {
+    for (const rule of MOOD_RULES) {
+      if (rule.re.test(text)) {
+        currentMood = { id: rule.id, label: rule.label, emoji: rule.emoji, hint: rule.reply };
+        return currentMood;
+      }
+    }
+    currentMood = { id: 'calm', label: 'هادئ', emoji: '😌', hint: '' };
+    return currentMood;
+  }
+
+  function detectOsCommand(text) {
+    const t = text.trim();
+    const map = [
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:حاسب[ةه]|كالك|calc)/i, app: 'calc', label: 'الآلة الحاسبة (Casio 570 + جرافيك)' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:مترجم|ترجم[ةه]|قاموس|مكتب[ةه])/i, app: 'library', label: 'المترجم والمكتبة' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:محاكي|محاكيات|العاب|ألعاب|emulator)/i, app: 'emulator_hub', label: 'مركز المحاكيات' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:abyss|أبيس|ابيس|شات)/i, app: 'abyss_void', label: 'ABYSS VOID' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:متصفح|browser|نت)/i, app: 'browser', label: 'المتصفح' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:ملفات|مستكشف|files)/i, app: 'files', label: 'مستكشف الملفات' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:يوتيوب|فيديو|youtube|yt)/i, app: 'yt', label: 'مشغل يوتيوب' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:طرفي[ةه]|تيرمينال|terminal)/i, app: 'terminal', label: 'الطرفية' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:رسام|رسم|paint)/i, app: 'paint', label: 'الرسام PRO' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:pdf|بي\s*دي\s*اف)/i, app: 'pdf', label: 'قارئ ومعدل PDF' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:أغاني|اغاني|موسيقى|music)/i, app: 'music', label: 'مشغل الأغاني' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:صور|معرض|photos)/i, app: 'photos', label: 'الصور والفيديو' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:مهام|tasks)/i, app: 'tasks', label: 'المهام اليومية' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:منبه|ساع[ةه]|alarm)/i, app: 'alarm', label: 'المنبه والمؤقت' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:إعدادات|اعدادات|settings)/i, app: 'settings', label: 'الإعدادات' },
+      { re: /(?:افتح|شغل|خش|روح)\s*(?:ال)?(?:بلوتوث|bluetooth)/i, app: 'bt', label: 'البلوتوث' }
+    ];
+    for (const m of map) if (m.re.test(t)) return { type: 'open', app: m.app, label: m.label };
+    const addTask = t.match(/^(?:ضيف|أضف|سجل)\s*(?:مهم[ةه]|تاسك)\s+(.+)/i);
+    if (addTask) return { type: 'add_task', text: addTask[1].trim(), label: 'إضافة مهمة' };
+    if (/^(?:اقفل|قفل)\s*(?:ال)?(?:شاش[ةه]|نظام|dark\s*os)/i.test(t)) return { type: 'lock', label: 'قفل الشاشة' };
+    return null;
+  }
+
+  // Fetch matching real images for ANY question (Wikimedia Commons + Wikipedia REST)
+  async function fetchAnswerImages(query) {
+    if (!navigator.onLine) return [];
+    const q = extractKeywords(query).slice(0, 4).join(' ') || query;
+    const out = [];
+    const fJson = (url) => {
+      const c = new AbortController();
+      const t = setTimeout(() => c.abort(), 5500);
+      return fetch(url, { signal: c.signal }).then(r => r.ok ? r.json() : null).catch(() => null).finally(() => clearTimeout(t));
+    };
+    const [ar, en, cm] = await Promise.all([
+      fJson(`https://ar.wikipedia.org/w/api.php?origin=*&action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=2&prop=pageimages&pithumbsize=420&format=json`),
+      fJson(`https://en.wikipedia.org/w/api.php?origin=*&action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=2&prop=pageimages&pithumbsize=420&format=json`),
+      fJson(`https://commons.wikimedia.org/w/api.php?origin=*&action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json`)
+    ]);
+    const pushPages = (d, src) => {
+      if (!d || !d.query || !d.query.pages) return;
+      Object.values(d.query.pages).forEach(pg => {
+        const u = (pg.thumbnail && pg.thumbnail.source) || (pg.imageinfo && pg.imageinfo[0] && pg.imageinfo[0].thumburl) || '';
+        if (u && /\.(jpe?g|png|webp)/i.test(u) && !out.some(x => x.url === u)) {
+          out.push({ url: u, title: (pg.title || src).replace(/^File:/i, ''), src });
+        }
+      });
+    };
+    pushPages(ar, 'ويكيبيديا عربي');
+    pushPages(en, 'Wikipedia');
+    pushPages(cm, 'Wikimedia');
+    return out.slice(0, 4);
+  }
+
+  // AI Hub Modal (ChatGPT, Gemini, Claude, Perplexity, DeepSeek, Copilot, HuggingChat, Duck.ai, Mistral, Grok) using ABYSS VOID iframe technique!
+  function openAiHubModal(initialProviderId) {
+    let ov = document.getElementById('dai-aihub-modal');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'dai-aihub-modal';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(2,4,10,0.92);backdrop-filter:blur(14px);display:flex;flex-direction:column;padding:10px;gap:8px;direction:rtl;';
+      ov.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;background:#0a0f1c;border:1px solid rgba(255,255,255,0.12);border-radius:14px;">
+          <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;color:#e0f2fe;">
+            <span>🤖 بوابة الذكاء الاصطناعي الموحدة (تقنية ABYSS iframe)</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="aihub-popup-btn" style="padding:5px 12px;border-radius:10px;background:#0ea5e9;color:#041019;font-weight:800;font-size:11px;border:0;cursor:pointer;">↗ فتح بنافذة مستقلة</button>
+            <button type="button" id="aihub-ext-btn" style="padding:5px 12px;border-radius:10px;background:#10b981;color:#041019;font-weight:800;font-size:11px;border:0;cursor:pointer;">تبويب جديد</button>
+            <button type="button" id="aihub-close-btn" style="padding:5px 12px;border-radius:10px;background:rgba(244,63,94,0.25);color:#fecdd3;font-weight:800;font-size:11px;border:1px solid rgba(244,63,94,0.4);cursor:pointer;">✕ إغلاق</button>
+          </div>
+        </div>
+        <div id="aihub-tabs" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;flex-shrink:0;"></div>
+        <div id="aihub-note" style="font-size:11px;color:#fcd34d;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:6px 10px;"></div>
+        <div style="flex:1;min-height:0;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.12);background:#000;position:relative;">
+          <iframe id="aihub-frame" style="width:100%;height:100%;border:0;background:#05070c;" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-read; clipboard-write; microphone; camera; gamepad" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>`;
+      document.body.appendChild(ov);
+      ov.querySelector('#aihub-close-btn').onclick = () => {
+        ov.querySelector('#aihub-frame').src = 'about:blank';
+        ov.style.display = 'none';
+      };
+    }
+    ov.style.display = 'flex';
+    let cur = AI_HUB_PROVIDERS.find(x => x.id === initialProviderId) || AI_HUB_PROVIDERS[0];
+    const tabsEl = ov.querySelector('#aihub-tabs');
+    const noteEl = ov.querySelector('#aihub-note');
+    const frame = ov.querySelector('#aihub-frame');
+
+    const loadProv = (p) => {
+      cur = p;
+      const target = lastQuery ? p.qUrl(lastQuery) : p.url;
+      // Exact ABYSS VOID iframe technique (no restrictive sandbox!)
+      frame.removeAttribute('sandbox');
+      frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      frame.src = target;
+      noteEl.innerHTML = `<b>${p.name}</b> — ${p.note}. ${lastQuery ? 'تم تجهيز سؤالك: «' + String(lastQuery).slice(0, 40) + '».' : ''} لو الشاشة فضلت فاضية بسبب سياسة X-Frame-Options من السيرفر نفسه، اضغط <b>«↗ فتح بنافذة مستقلة»</b> فوق.`;
+      tabsEl.innerHTML = AI_HUB_PROVIDERS.map(item =>
+        `<button type="button" data-ai-p="${item.id}" style="flex-shrink:0;padding:6px 12px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid ${item.id === cur.id ? item.color : 'rgba(255,255,255,0.12)'};background:${item.id === cur.id ? item.color + '33' : 'rgba(255,255,255,0.06)'};color:#f4f4f5;">${item.name}</button>`
+      ).join('');
+      tabsEl.querySelectorAll('[data-ai-p]').forEach(b => {
+        b.onclick = () => loadProv(AI_HUB_PROVIDERS.find(x => x.id === b.dataset.aiP));
+      });
+    };
+    ov.querySelector('#aihub-popup-btn').onclick = () => {
+      const target = lastQuery ? cur.qUrl(lastQuery) : cur.url;
+      window.open(target, '_blank', 'popup=yes,width=1080,height=740,noopener');
+    };
+    ov.querySelector('#aihub-ext-btn').onclick = () => {
+      const target = lastQuery ? cur.qUrl(lastQuery) : cur.url;
+      window.open(target, '_blank', 'noopener,noreferrer');
+    };
+    loadProv(cur);
+  }
+  window.openDarkAiHub = openAiHubModal;
+
+  function renderMoodBar(rel) {
+    let bar = document.getElementById('dark-ai-mood-bar');
+    if (!bar) {
+      const log = document.getElementById('chat-log');
+      if (!log || !log.parentElement) return;
+      bar = document.createElement('div');
+      bar.id = 'dark-ai-mood-bar';
+      log.parentElement.insertBefore(bar, log);
+    }
+    const relHtml = rel && rel.linked && rel.prev
+      ? `<span class="dai-pill linked">🔗 مرتبط بسؤالك السابق: «${String(rel.prev.q).slice(0, 26)}»</span>`
+      : (convHistory.length ? `<span class="dai-pill">✨ سياق جديد (${convHistory.length})</span>` : `<span class="dai-pill">🧠 ذاكرة سياقية</span>`);
+    const osBadge = window.self !== window.top
+      ? `<span class="dai-pill os">⚡ متصل بـ Dark OS (${osState.wins.length})</span>`
+      : `<span class="dai-pill">🌐 وضع مستقل</span>`;
+    const _lv = getEvoLevel(); bar.innerHTML = `<span class="dai-pill" style="background:rgba(245,158,11,0.16);border-color:rgba(245,158,11,0.4);color:#fde68a;">🧬 Lv.${_lv} • ${getEvoRank(_lv)} (${evo.xp} XP)</span><span class="dai-pill mood">${currentMood.emoji} ${currentMood.label}</span>${relHtml}${osBadge}<button type="button" id="dai-open-aihub-btn" style="margin-right:auto;padding:2px 10px;border-radius:999px;background:rgba(56,189,248,0.22);border:1px solid rgba(56,189,248,0.5);color:#bae6fd;font-weight:700;cursor:pointer;font-size:10.5px;">🤖 ربط ChatGPT / Gemini / Claude</button>`;
+    const hb = bar.querySelector('#dai-open-aihub-btn');
+    if (hb) hb.onclick = () => openAiHubModal('chatgpt');
+  }
+
+  function appendCompanionCard(html) {
+    const log = document.getElementById('chat-log');
+    if (!log) return null;
+    const div = document.createElement('div');
+    div.className = 'max-w-3xl mx-auto my-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-[11.5px] text-emerald-100 leading-relaxed';
+    div.innerHTML = html;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  }
+
+  // Listen to live state & mute-all commands from Dark OS parent
+  window.addEventListener('message', function(e) {
+    if (!e.data || !e.data.type) return;
+    if (e.data.type === 'darkos:state') {
+      osState = Object.assign(osState, e.data.payload || {});
+      renderMoodBar(null);
+    } else if (e.data.type === 'darkos:mute-all') {
+      document.querySelectorAll('audio,video').forEach(el => { try { el.pause(); el.muted = true; } catch (err) {} });
+      try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (err) {}
+    }
+  });
+  if (window.self !== window.top) {
+    try { window.parent.postMessage({ type: 'darkos:ai-ready' }, '*'); } catch (e) {}
+  }
+
+  function hookChat() {
+    renderMoodBar(null);
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('chat-input');
+    if (!form || !input) return;
+
+    form.addEventListener('submit', async function() {
+      const q = (input.value || '').trim();
+      if (!q) return;
+      lastQuery = q;
+
+      const mood = detectMood(q);
+      const rel = detectRelation(q);
+      const evoRes = bumpEvolution(q, extractKeywords(q));
+      const osCmd = detectOsCommand(q);
+
+      convHistory.push({ q, topic: extractKeywords(q).slice(0, 4).join(' '), mood: mood.id, ts: Date.now() });
+      if (convHistory.length > 10) convHistory = convHistory.slice(-10);
+      try { sessionStorage.setItem(ctxKey, JSON.stringify(convHistory)); } catch (err) {}
+
+      renderMoodBar(rel);
+
+      // Thinking & Context Pill
+      const thinkParts = [];
+      if (rel.linked && rel.prev) thinkParts.push(`🔗 <b>مرتبط بالسؤال السابق:</b> «${String(rel.prev.q).slice(0, 45)}» (${rel.reason})`);
+      if (evoRes.leveledUp) thinkParts.push(`🎉 <b>تطورت لمستوى جديد: Lv.${evoRes.lv} (${getEvoRank(evoRes.lv)})!</b>`);
+      if (mood.hint) thinkParts.push(`${mood.emoji} <b>${mood.label}:</b> ${mood.hint}`);
+      const card = appendCompanionCard(`
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between;">
+          <div>${thinkParts.join('<br>') || `${mood.emoji} تم تحليل سؤالك وجاري تجهيز الصور والمصادر...`}</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button type="button" data-DaiAsk="اشرح أبسط: ${q.replace(/"/g, '')}" style="padding:2px 7px;border-radius:999px;background:rgba(255,255,255,0.1);color:#e4e4e7;font-size:10px;border:0;cursor:pointer;">اشرح أبسط</button>
+            <button type="button" data-DaiAsk="هات مثال على: ${q.replace(/"/g, '')}" style="padding:2px 7px;border-radius:999px;background:rgba(255,255,255,0.1);color:#e4e4e7;font-size:10px;border:0;cursor:pointer;">هات مثال</button>
+            <button type="button" data-DaiHub="1" style="padding:2px 7px;border-radius:999px;background:rgba(56,189,248,0.22);color:#bae6fd;font-size:10px;border:0;cursor:pointer;">اسأل ChatGPT/Gemini</button>
+          </div>
+        </div>
+        <div id="dai-auto-imgs-${Date.now()}" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:6px;"></div>`);
+      if (card) {
+        card.querySelectorAll('[data-DaiAsk]').forEach(btn => {
+          btn.onclick = () => { input.value = btn.getAttribute('data-DaiAsk'); form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); };
+        });
+        const hb = card.querySelector('[data-DaiHub]');
+        if (hb) hb.onclick = () => openAiHubModal('chatgpt');
+      }
+
+      // Execute Dark OS command
+      if (osCmd && window.self !== window.top) {
+        try {
+          window.parent.postMessage({ type: 'darkos:cmd', payload: osCmd }, '*');
+          appendCompanionCard(`⚡ <b>تم تنفيذ الأمر في Dark OS:</b> ${osCmd.label} ${mood.emoji}`);
+        } catch (err) {}
+      }
+
+      // Auto-fetch real images for every answer
+      if (card) {
+        const imgBox = card.querySelector('[id^="dai-auto-imgs-"]');
+        const imgs = await fetchAnswerImages(q);
+        if (imgBox && imgs.length) {
+          imgBox.innerHTML = imgs.map(im =>
+            `<a href="${im.url}" target="_blank" rel="noopener noreferrer" style="display:block;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.15);background:#000;height:76px;position:relative;" title="${String(im.title).replace(/"/g, '')}">
+              <img src="${im.url}" alt="${String(im.title).replace(/"/g, '')}" style="width:100%;height:100%;object-fit:cover;" loading="lazy" />
+            </a>`
+          ).join('');
+        } else if (imgBox && !navigator.onLine) {
+          imgBox.innerHTML = `<span style="font-size:10px;color:#a1a1aa;">(أوفلاين — ستظهر الصور تلقائياً عند توفر الإنترنت)</span>`;
+        }
+      }
+    }, true);
+  }
+
+  // Exit confirmation: "are you sure you are going to leave me? 😢"
+  window.addEventListener('beforeunload', function(e) {
+    const msg = 'are you sure you are going to leave me? 😢';
+    e.preventDefault();
+    e.returnValue = msg;
+    return msg;
+  });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookChat);
+  else hookChat();
+})();
+</script>
 </body>
 </html>
