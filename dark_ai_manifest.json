@@ -1,0 +1,24 @@
+{
+  "name": "Dark AI — محرك البحث والمعرفة الذكي",
+  "short_name": "Dark AI",
+  "start_url": "./dark_ai.html",
+  "display": "standalone",
+  "background_color": "#010204",
+  "theme_color": "#010204",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./darkai-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./darkai-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

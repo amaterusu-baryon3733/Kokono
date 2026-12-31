@@ -1,0 +1,48 @@
+{
+  "version": "v58-merged-flat",
+  "description": "جميع كتب وبيانات Dark AI مدمجة في ملفات موحّدة بدون مجلدات.",
+  "books": [
+    {
+      "file": "merged_books.md",
+      "cat": "كل الكتب والملخصات"
+    },
+    {
+      "file": "merged_texts.txt",
+      "cat": "قواميس وبيانات نصية"
+    },
+    {
+      "file": "merged_gsm8k.jsonl",
+      "cat": "مسائل GSM8K"
+    },
+    {
+      "file": "merged_tables.csv.txt",
+      "cat": "جداول بيانات"
+    },
+    {
+      "file": "merged_data_part1.json",
+      "cat": "بيانات مدمجة (جزء 1)"
+    },
+    {
+      "file": "merged_data_part2.json",
+      "cat": "بيانات مدمجة (جزء 2)"
+    },
+    {
+      "file": "merged_data_part3.json",
+      "cat": "بيانات مدمجة (جزء 3)"
+    },
+    {
+      "file": "merged_data_part4.json",
+      "cat": "بيانات مدمجة (جزء 4)"
+    }
+  ],
+  "datasets": [
+    {
+      "file": "data_anime_41k.json.gz",
+      "cat": "أنمي (مضغوط gz)"
+    },
+    {
+      "file": "data_facts_1000.json.gz",
+      "cat": "1000 معلومة (مضغوط gz)"
+    }
+  ]
+}
