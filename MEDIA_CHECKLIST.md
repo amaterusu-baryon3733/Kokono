@@ -1,0 +1,115 @@
+# قائمة الصور والفيديوهات والصوتيات (كل العلامات محفوظة كما هي)
+
+جميع مسارات الصور والفيديوهات والصوتيات داخل `abyss_void.html` و`dark_os.html` **محفوظة كما هي تماماً بدون أي حذف**. عند رفع المجلدات التالية بجانب الملفات على GitHub Pages ستعمل جميعها تلقائياً:
+
+## `avatars/` (66 ملف)
+- `./avatars/abyss-blackhole.png`
+- `./avatars/abyss-sharingan.png`
+- `./avatars/baryon-kurama.png`
+- `./avatars/baryon-naruto.png`
+- `./avatars/bleach-ichigo.png`
+- `./avatars/dmc-dante-vergil-sword.png`
+- `./avatars/dmc-vergil-dante-standoff.png`
+- `./avatars/extra-rinnegan.png`
+- `./avatars/extra-sharingan-3tomoe.png`
+- `./avatars/gojo-chatgpt.png`
+- `./avatars/gojo-chill-grass.png`
+- `./avatars/gojo-discord.png`
+- `./avatars/gojo-facebook.png`
+- `./avatars/gojo-satoru.png`
+- `./avatars/gojo-spotify.png`
+- `./avatars/ichigo-hollow-mask.png`
+- `./avatars/itachi-blood.png`
+- `./avatars/itachi-instagram.png`
+- `./avatars/itachi-moon.png`
+- `./avatars/itachi-playstation.png`
+- `./avatars/itachi-vintage.png`
+- `./avatars/jinwoo-aura.png`
+- `./avatars/jinwoo-fire.png`
+- `./avatars/jinwoo-monarch.png`
+- `./avatars/jinwoo-rain.png`
+- `./avatars/jinwoo-shadow-circle.png`
+- `./avatars/jinwoo-suit.png`
+- `./avatars/jjk-tiktok.png`
+- `./avatars/kakashi-camera.png`
+- `./avatars/kakashi-settings.png`
+- `./avatars/kakashi-tiktok.png`
+- `./avatars/kurama-susanoo.png`
+- `./avatars/luffy-gear5-manga.png`
+- `./avatars/luffy-gear5-moon.png`
+- `./avatars/luffy-gear5.png`
+- `./avatars/luffy-silhouette.png`
+- `./avatars/luffy-strawhat.png`
+- `./avatars/madara-susanoo-moon.png`
+- `./avatars/madara-tsukuyomi.png`
+- `./avatars/megumi-spotify.png`
+- `./avatars/minato-rasengan.png`
+- `./avatars/ms-badge-itachi.png`
+- `./avatars/ms-badge-kakashi.png`
+- `./avatars/ms-badge-madara.png`
+- `./avatars/ms-badge-sasuke.png`
+- `./avatars/ms-badge-shisui.png`
+- `./avatars/naruto-appstore.png`
+- `./avatars/naruto-playstore.png`
+- `./avatars/naruto-sasuke-sakura.png`
+- `./avatars/naruto-sasuke-sunset.png`
+- `./avatars/obito-camera.png`
+- `./avatars/pain-instagram.png`
+- `./avatars/rocklee-spotify.png`
+- `./avatars/ryomen-sukuna.png`
+- `./avatars/sharingan-all-eyes.png`
+- `./avatars/sharingan-itachi.png`
+- `./avatars/sharingan-kakashi.png`
+- `./avatars/sharingan-madara.png`
+- `./avatars/sharingan-sasuke.png`
+- `./avatars/spider-stealth.png`
+- `./avatars/sukuna-dark.png`
+- `./avatars/sukuna-music.png`
+- `./avatars/sukuna-pinterest.png`
+- `./avatars/sung-jinwoo.png`
+- `./avatars/toji-chrome.png`
+- `./avatars/yuta-rika-jjk.png`
+
+## `backgrounds/` (10 ملف)
+- `./backgrounds/dark_os_bg.webp`
+- `./backgrounds/dmc-dante-vergil-sword.jpg`
+- `./backgrounds/dmc-vergil-dante-standoff.jpg`
+- `./backgrounds/gojo-chill-grass.jpg`
+- `./backgrounds/madara-susanoo-moon.jpg`
+- `./backgrounds/madara-tsukuyomi.jpg`
+- `./backgrounds/naruto-sasuke-sakura.jpg`
+- `./backgrounds/naruto-sasuke-sunset.jpg`
+- `./backgrounds/sharingan-all-eyes.png`
+- `./backgrounds/yuta-rika-jjk.jpg`
+
+## `media/` (22 ملف)
+- `./media/asset_0e6d0a79f9e0.mp3`
+- `./media/asset_13459a4f7ded.webp`
+- `./media/asset_13bbbd84f5ee.mp3`
+- `./media/asset_3a44855f1272.mp3`
+- `./media/asset_3dc07285503c.webp`
+- `./media/asset_41d5e7e67a5d.mp4`
+- `./media/asset_5fd59c2a4f7e.mp3`
+- `./media/asset_94fc4520fa49.mp3`
+- `./media/asset_a04591a423f9.mp3`
+- `./media/asset_a6e298f28ff7.mp3`
+- `./media/asset_a855b0944159.mp3`
+- `./media/asset_aa8b2a56fb5b.webp`
+- `./media/asset_c2b9778cfade.mp3`
+- `./media/asset_c98b782d1347.mp3`
+- `./media/asset_ce542b6f21e2.mp3`
+- `./media/asset_d9293e498212.mp3`
+- `./media/asset_dc2d9ff6d914.mp3`
+- `./media/asset_ddcc815ec571.mp3`
+- `./media/asset_ddf6941fe342.webp`
+- `./media/asset_ebb3c3af857b.mp3`
+- `./media/asset_f285fa24f4b6.webp`
+- `./media/asset_f32d621e8434.mp3`
+
+## `video/` (6 ملف)
+- `./video/dm_madara_landscape.mp4`
+- `./video/dm_madara_portrait.mp4`
+- `./video/intro.mp4`
+- `./video/intro_landscape.mp4`
+- `./video/intro_portrait.mp4`
+- `./video/minato_rocket.mp4`

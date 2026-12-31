@@ -1,0 +1,57 @@
+{
+  "name": "Dark OS v16.5 — ABYSS VOID & Dark AI v58",
+  "short_name": "Dark OS",
+  "description": "واجهة Dark OS Windows 11 OLED مع ABYSS VOID و Dark AI v58 ومركز المحاكيات",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#030407",
+  "theme_color": "#030407",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./darkos-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./darkos-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dark AI v58",
+      "short_name": "Dark AI",
+      "url": "./dark_ai.html",
+      "icons": [
+        {
+          "src": "./darkai-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "ABYSS VOID",
+      "short_name": "ABYSS VOID",
+      "url": "./abyss_void.html",
+      "icons": [
+        {
+          "src": "./abyss-void-main.png",
+          "sizes": "512x512",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "مركز المحاكيات",
+      "short_name": "المحاكيات",
+      "url": "./emulator_hub.html"
+    }
+  ]
+}
